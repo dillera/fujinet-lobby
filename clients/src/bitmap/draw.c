@@ -1,0 +1,150 @@
+#include <string.h>
+#include "propfont.h"
+#include "screen.h"
+
+#define GAP             5       /* between a name and what is next to it */
+#define COUNT_WIDTH     27      /* of "12/99" */
+#define SEAT_WIDTH      7
+#define MOST_SEATS      8       /* to draw */
+#define ELLIPSIS        "..."
+#define LIST_LINES      (ROWS * ROW_HEIGHT - 1)
+
+static const unsigned char columns[2] = { 0, SPLIT_BYTE };
+static const unsigned char widths[2] = { SPLIT_BYTE, LINE_BYTES - SPLIT_BYTE };
+static const int starts[2] = { MARGIN, SPLIT + MARGIN };
+static const int ends[2] = { SPLIT - MARGIN - 2, WIDTH - MARGIN - 2 };
+static const unsigned char bars[2] = { BAR_LEFT, BAR_RIGHT };
+
+static unsigned char rows_used[2];     /* the others are empty already */
+static unsigned char bar_first[2], bar_last[2];
+static int key_x;
+static int name_end;            /* of the last text() */
+
+void clear_lines(unsigned char column, unsigned char top, unsigned char bytes,
+                 unsigned char lines) {
+    for (; lines; --lines) {
+        memset(pf_line(top) + column, 0, bytes);
+        ++top;
+    }
+}
+
+void text(int x, unsigned char y, const char *string, unsigned room) {
+    static char cut[66];
+    unsigned char length;
+
+    if (pf_text_width(string) > room) {
+        strncpy(cut, string, sizeof cut - sizeof ELLIPSIS);
+        length = strlen(cut);
+        do {
+            strcpy(cut + --length, ELLIPSIS);
+        } while (length && pf_text_width(cut) > room);
+        string = cut;
+    }
+    pf_draw(x, y, string);
+    name_end = x + pf_text_width(string);
+}
+
+void text_right(int end, unsigned char y, const char *string) {
+    pf_draw(end - pf_text_width(string), y, string);
+}
+
+void key(const char *name, const char *does) {
+    unsigned char width;
+
+    if (!name) {
+        clear_lines(0, KEYS_TOP, LINE_BYTES, BAR_HEIGHT);
+        key_x = MARGIN;
+        return;
+    }
+    width = pf_text_width(name);
+    pf_set_mode(PF_INVERT);
+    /* The keycap begins a line above the letters */
+    pf_set_clip(key_x, KEYS_TOP, key_x + width, KEYS_TOP + BAR_HEIGHT);
+    pf_draw(key_x, KEYS_TOP + 1, "                    ");
+    pf_draw(key_x, KEYS_TOP + 2, name);
+    pf_set_clip(0, 0, WIDTH, PF_SCREEN_HEIGHT);
+    pf_set_mode(PF_COPY);
+    key_x += width + 3;
+    pf_draw(key_x, KEYS_TOP + 2, does);
+    key_x += pf_text_width(does) + 9;
+}
+
+/* A name on the left and a count on the right */
+static void pair(unsigned char side, unsigned char y, const char *name, const char *count) {
+    int start = starts[side], end = ends[side];
+
+    clear_lines(columns[side], y, widths[side] - 1, ROW_HEIGHT);
+    text_right(end, y + 1, count);
+    text(start, y + 1, name, end - start - GAP - pf_text_width(count));
+}
+
+void row(unsigned char side, unsigned char number, const char *name, const char *count) {
+    pair(side, LIST_TOP + number * ROW_HEIGHT, name, count);
+    if (number >= rows_used[side])
+        rows_used[side] = number + 1;
+}
+
+void heading(unsigned char side, const char *name, const char *count) {
+    pair(side, HEADING_TOP, name, count);
+}
+
+void seats(unsigned char number, unsigned char taken, unsigned char all) {
+    static char shown[MOST_SEATS + 1];
+    int x = ends[RIGHT] - COUNT_WIDTH - all * SEAT_WIDTH;
+
+    /* Only next to a name that leaves room, and after row() */
+    if (all > MOST_SEATS || x < name_end + GAP)
+        return;
+    memset(shown, '0', all);
+    memset(shown, '1', taken < all ? taken : all);
+    shown[all] = 0;
+    pf_set_font(font_seats);
+    pf_draw(x, LIST_TOP + number * ROW_HEIGHT + 2, shown);
+    pf_set_font(font);
+}
+
+void clear_rows(unsigned char side, unsigned char from) {
+    if (from < rows_used[side]) {
+        clear_lines(columns[side], LIST_TOP + from * ROW_HEIGHT, widths[side] - 1,
+                    (rows_used[side] - from) * ROW_HEIGHT);
+        rows_used[side] = from;
+    }
+}
+
+void scroll_rows(unsigned char side, signed char by) {
+    unsigned char column = columns[side], bytes = widths[side] - 1;
+    unsigned char to = by > 0 ? LIST_TOP : LIST_TOP + ROWS * ROW_HEIGHT - 1;
+    signed char from = by > 0 ? ROW_HEIGHT : -ROW_HEIGHT;
+    unsigned char lines;
+
+    for (lines = (ROWS - 1) * ROW_HEIGHT; lines; --lines) {
+        memcpy(pf_line(to) + column, pf_line(to + from) + column, bytes);
+        to += by;
+    }
+}
+
+/* Which part of the list is on the screen, if not all of it is */
+void scroll_bar(unsigned char side, unsigned char top, unsigned char count) {
+    unsigned char column = columns[side] + widths[side] - 1;
+    unsigned char first = 0, last = 0, line;
+
+    if (count > ROWS) {
+        first = (unsigned)LIST_LINES * top / count;
+        last = (unsigned)LIST_LINES * (top + ROWS) / count;
+    }
+    if (first == bar_first[side] && last == bar_last[side])
+        return;
+    bar_first[side] = first;
+    bar_last[side] = last;
+    for (line = 0; line != LIST_LINES; ++line)
+        pf_line(LIST_TOP + line)[column] = line >= first && line < last ? bars[side] : 0;
+}
+
+void about(unsigned char line, const char *label, const char *string) {
+    unsigned char y = ABOUT_TOP + line * ROW_HEIGHT;
+    unsigned char width = pf_text_width(label);
+
+    clear_lines(0, y, LINE_BYTES, ROW_HEIGHT);
+    pf_draw(MARGIN, y + 1, label);
+    text(MARGIN + width, y + 1, string, WIDTH - 2 * MARGIN - width);
+}

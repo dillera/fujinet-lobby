@@ -18,6 +18,27 @@ On line docs are available at: http://lobby.fujinet.online/docs
 
 
 
+## Atari 8-bit
+
+`make atari` builds `r2r/atari/lobby.xex`, and `lobby.atr` to boot from. It needs 48K, and runs with or
+without BASIC. This one has its own code, in `src/bitmap` and `src/atari`: it draws proportional text
+on a GRAPHICS 8 screen with [propfont](https://github.com/nwah/propfont), as FujiNet News does.
+
+The games are on the left, and the tables of the selected one on the right, with their seats. Under
+them is how busy the game is, or the selected table's server and program. Green is where somebody is
+playing, and red is a table with no free seats.
+
+Arrow keys (with or without CTRL) or a joystick move, and left and right go from one list to the other.
+RETURN, fire or OPTION picks, ESC goes back (from the games, to CONFIG). R refreshes, Q switches to
+the QA lobby, C changes your name.
+
+- The colors are players that cover the whole screen, with the text showing through: `src/atari/irq.s` explains that.
+- A game's tables are asked for when it has been selected for a moment, and then kept until R.
+- With BASIC there are only a few hundred bytes free. The comment at `LDFLAGS_EXTRA_ATARI` in the
+  makefile has the limit.
+- The font is Adobe Helvetica, from X.Org: its license is `src/bitmap/fonts/COPYING`, and propfont's is
+  `src/bitmap/LICENSE.propfont`.
+
 ## ZX Spectrum
 
 `make zxspectrum` builds `r2r/zxspectrum/lobby.rom`, a 16K Interface 2 cartridge for the FujiNet

@@ -66,15 +66,6 @@ DeviceSlot device_slots[FUJI_DEVICE_SLOT_COUNT];
 
 // Set the platform send to the lobby server based on the platform specified in the makefile
 
-#ifdef __ATARI__
-  #define PLATFORM "atari"
-  #define ACTION_VERB ", press"
-  #define BOOT_KEY "RETURN"
-  #define BOOT_WORD "play"
-  #define BACKGROUND_COLOR 0x90
-  #define FOREGROUND_COLOR 0xff
-#endif
-
 #ifdef __ATARI5200__
   #define PLATFORM "atari5200"
   #define ACTION_VERB ", press"
@@ -1147,18 +1138,6 @@ void event_loop() {
     } else if (input.dirX<0 && in_game) {
       close_game();
     }
-    
-    
-    // ifdef hack for Atari, for now
-    #ifdef __ATARI__
-    // Pressing Option selects the game or server
-    if (CONSOL_OPTION(GTIA_READ.consol))
-    {
-      select_item();
-        // Wait until OPTION is released
-      while (CONSOL_OPTION(GTIA_READ.consol));
-    }
-    #endif  
 
     // Select if return/enter is pressed
     if (input.trigger) {

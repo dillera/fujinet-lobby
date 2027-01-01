@@ -113,6 +113,44 @@ msdos/disk-post::
 	mcopy -t -i $$img $(AUTOEXEC_MSDOS) "::AUTOEXEC.BAT"; \
 	mcopy -i $$img $(CACHE_PLATFORM)/disk/* "::/"
 
+########################################
+# Atari: the client with proportional type, in src/bitmap and src/atari
+
+ifeq ($(PLATFORM),atari)
+SRC_DIRS = src/bitmap src/bitmap/cc65 src/atari
+
+# propfont draws the text: https://github.com/nwah/propfont
+PROPFONT_COMMIT = 9a67ff0bdbeffa24729103fc79cf9d401bf920cd
+PROPFONT_URL = https://github.com/nwah/propfont/archive/$(PROPFONT_COMMIT).tar.gz
+PROPFONT_DIR = $(CACHE_DIR)/propfont-$(PROPFONT_COMMIT)
+# The one with half of the shift tables, which draws 9% slower and takes 2K less
+PROPFONT_LIB = $(PROPFONT_DIR)/build/propfont-atari-2k.lib
+
+$(PROPFONT_DIR)/Makefile:
+	mkdir -p $(CACHE_DIR)
+	curl -sSfL $(PROPFONT_URL) | tar -xz -C $(CACHE_DIR)
+	@# The same condition, in a way that older versions of ca65 can read too
+	sed 's/\.or \.not COLOR$$/.or COLOR = 0/' $(@D)/src/cc65/propfont.s > $(@D)/propfont.s
+	mv $(@D)/propfont.s $(@D)/src/cc65/propfont.s
+	touch $@
+
+$(PROPFONT_LIB): | $(PROPFONT_DIR)/Makefile
+	$(MAKE) -C $(PROPFONT_DIR) build/$(@F)
+
+CFLAGS_EXTRA_ATARI = -Cl
+EXTRA_INCLUDE_ATARI = src/atari src/bitmap $(PROPFONT_DIR)/src/cc65
+ASFLAGS_EXTRA_ATARI = --bin-include-dir src/bitmap/fonts
+EXTRA_C_DEPS_ATARI = $(PROPFONT_LIB)
+EXTRA_S_DEPS_ATARI = src/bitmap/fonts/helvR10.pf
+LIBS_EXTRA_ATARI = $(PROPFONT_LIB)
+
+# The OS puts the 8K bitmap at the top of memory, where cc65 would have its stack: go below
+# it and its display list, which start at $$A036. With BASIC that is $$8036, so to run with it too,
+# BSS has to end below $$7E2F. cc65 checks that when the program starts.
+LDFLAGS_EXTRA_ATARI = -Wl -D,__RESERVED_MEMORY__=0x1BF0,-D,__STACKSIZE__=0x200 \
+  -m $(OBJ_DIR)/lobby.map
+endif
+
 atari/r2r-post::
 	cp $(R2R_DIR)/atari/$(PRODUCT).com $(R2R_DIR)/atari/$(PRODUCT).xex
 
