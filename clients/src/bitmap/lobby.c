@@ -17,7 +17,9 @@
 #endif
 
 #define HOST_SLOTS      8
+#ifndef DEVICE_SLOTS
 #define DEVICE_SLOTS    8
+#endif
 #define BOOT_SLOT       0
 #define TRIES           2
 
@@ -88,7 +90,9 @@ static uint8_t read_records(void *to, uint8_t count, uint8_t size) {
     int16_t length = network_read(url, to, (uint16_t)count * size);
 
     close_url();
-    return length > 0 ? (uint16_t)length / size : 0;
+    if (length <= 0)
+        return 0;
+    return (uint8_t)((uint16_t)length / size);
 }
 
 static void forget_tables(void) {
@@ -148,7 +152,7 @@ bool fetch_urls(uint8_t game, const Table *table) {
 const char *client_path(void) {
     const char *path = strstr(urls.client, "://");
 
-    return path ? path + 3 : urls.client;
+    return path ? path + 3 : (const char *)urls.client;
 }
 
 static uint8_t host_slot(const char *host) {

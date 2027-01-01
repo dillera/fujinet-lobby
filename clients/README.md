@@ -55,6 +55,37 @@ goes back (from the games, to CONFIG). R refreshes, Q switches to the QA lobby, 
 - The program goes from $4000, above the screen, to ProDOS at $BF00. About 4K are free.
 - `src/bitmap/screen.h` lists what a new machine has to have.
 
+## CoCo
+
+`make coco` builds `r2r/coco/lobby.dsk`, for HDB-DOS on a CoCo 1, 2 or 3. `AUTOEXEC.BAS` starts
+`LOBLOAD`, which runs the lobby for the machine:
+
+| | `LOBBY3` | `LOBBY2` |
+|---|---|---|
+| Runs on | a CoCo 3 with 128K | a CoCo 1 or 2 with 32K or 64K |
+| Screen | 320x192 in 16 colors | PMODE 4, 256x192 |
+| Code | `src/coco3` | `src/coco2`, `src/bitmap/mono` |
+
+They share the lobby in `src/bitmap` with the Atari and the Apple II, and `src/bitmap/cmoc` with each
+other. The text client is on the disk too: `LOADM"LOBBY":EXEC`.
+
+Arrow keys or a joystick move, and left and right go from one list to the other. ENTER, space or the
+joystick's button picks, BREAK goes back (from the games, to CONFIG). R refreshes, Q switches to the
+QA lobby, C changes your name. A joystick works once its button has been pressed.
+
+S changes the colors: on a CoCo 3 from those for an RGB monitor to those for a TV, and on a CoCo 1 or
+2 from green to white.
+
+- BASIC and its disk buffers stay as they are, as BASIC runs the games: `RUNM` with the name of the
+  game's disk. See `src/bitmap/cmoc/restart.c`.
+- The CoCo 3's screen is made as in FujiNet News: propfont draws in a shadow of it with two colors,
+  and `src/coco3/screen.c` copies what is new and adds the colors. `make_colors.py` has those, and
+  makes `colors.h`.
+- On a CoCo 1 or 2 the screen is where BASIC has its graphics pages, and the program goes from $2600 to
+  $7D00 at most. There are a few hundred bytes free.
+- cmoc 0.1.97 can compare a variable with the first member of a structure in an array wrong. There is
+  a note at the place in `src/bitmap/main.c` where it did.
+
 ## ZX Spectrum
 
 `make zxspectrum` builds `r2r/zxspectrum/lobby.rom`, a 16K Interface 2 cartridge for the FujiNet

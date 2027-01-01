@@ -111,6 +111,9 @@ DeviceSlot device_slots[FUJI_DEVICE_SLOT_COUNT];
 #define CH_ESC 0x03
 #undef COLD_BOOT
 #define COLD_BOOT coldStart()
+// The FujiNet has this many here: asking for more waits for them forever
+#undef FUJI_DEVICE_SLOT_COUNT
+#define FUJI_DEVICE_SLOT_COUNT 4
 
 #endif
 

@@ -2,7 +2,8 @@
 #ifndef INPUT_H
 #define INPUT_H
 
-enum { I_NONE, I_UP, I_DOWN, I_LEFT, I_RIGHT, I_SELECT, I_BACK, I_REFRESH, I_QA, I_NAME };
+enum { I_NONE, I_UP, I_DOWN, I_LEFT, I_RIGHT, I_SELECT, I_BACK, I_REFRESH, I_QA, I_NAME,
+       I_COLORS };
 
 /* In each machine's input.c. Call once a frame: doesn't wait. */
 unsigned char get_input(void);

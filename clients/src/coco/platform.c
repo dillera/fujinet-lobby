@@ -7,7 +7,7 @@
 #include <fujinet-fuji.h>
 #include "conio.h"
 
-extern DeviceSlot device_slots[1];
+extern DeviceSlot device_slots[4];
 extern char loading_name[17];
 
 #define JOY_CENTER   31

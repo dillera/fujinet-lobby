@@ -14,13 +14,20 @@
      draw_in(zone, side)    drawing is going to be there. Both halves of a zone that has one style
                             over its whole width count as the left.
      styles_scrolled(side, by)  the rows moved on the screen, as in scroll_rows()
-     busy(on)               shows that it is waiting for the network
+     bar_changed(side)      a scroll bar was drawn
+     busy(on)               shows that it is waiting for the network. Or HOURGLASS, for the one in
+                            draw.c, which is in the key bar and doesn't move.
      waitvsync()            waits for the next frame, or for about as long
      SELECT_KEY, BACK_KEY   what those keys are called
      RULE_HEIGHT            of a line between the lists and what is below them
      KEYS_HEIGHT            of the key bar, at least 11
      KEY_GAP                pixels between its keys
-     POOL                   how many tables lobby.c keeps */
+     NO_NAME_KEY            defined if there is no room in it for the one that changes the name
+     SEAT_WIDTH             of the squares in font_seats, with the space after them
+     TITLE, TOTALS_X        in the header, and where the numbers of games and players go
+     next_colors()          for the key that changes the colors, if there is one
+     POOL                   how many tables lobby.c keeps
+     DEVICE_SLOTS           how many disks the FujiNet has, if it isn't 8 */
 #include "platform.h"
 
 #define ROWS            12      /* of a list */
@@ -51,16 +58,30 @@ enum {
     STYLES
 };
 
-/* in cc65/font.s */
+/* in cc65/font.s and cmoc/font.asm */
 extern const unsigned char font[], font_seats[];
 
 #define MARGIN          6
+#ifndef TITLE
+#define TITLE           "FUJINET GAME LOBBY"
+#define TOTALS_X        (SPLIT + MARGIN)
+#endif
+#ifndef SEAT_WIDTH
+#define SEAT_WIDTH      7
+#endif
+#ifdef HOURGLASS
+void draw_hourglass(unsigned char on);
+#ifndef busy
+#define busy(on)        draw_hourglass(on)
+#endif
+#endif
 enum { LEFT, RIGHT };           /* the lists */
 
 /* In each machine's screen.c */
 void screen_on(void);
 void restyle(unsigned char zone, unsigned char left, unsigned char right);
-void restart(void);             /* start what is mounted. Doesn't return. */
+/* Start the program that is mounted, or CONFIG if it is 0. Doesn't return. */
+void restart(const char *program);
 
 /* In draw.c. Text that is wider than its room ends in an ellipsis. */
 void clear_lines(unsigned char column, unsigned char top, unsigned char bytes,

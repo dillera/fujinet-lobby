@@ -67,12 +67,6 @@ include mekkogx/toplevel-rules.mk
 # or
 #   apple2/disk: apple2/custom-step1 apple2/custom-step2
 
-# Disk BASIC's own reserved workspace (FCBs, sector buffers) and the
-# hirestxt screen buffer both live below $2600; code must load above that,
-# not merely above the screen buffer. Use cmoc's stock $2800 default.
-LDFLAGS_EXTRA_COCO = --org=2800 --limit=7C00
-CFLAGS_EXTRA_COCO += -Wno-const
-
 # The top 1K of RAM is the 40x24 text screen (src/atari5200/conio.c)
 LDFLAGS_EXTRA_ATARI5200 = -Wl -D,__RESERVED_MEMORY__=0x400
 # fujinet-atari5200.h is in the lib's source tree, not its include dir
@@ -89,11 +83,7 @@ LDFLAGS_EXTRA_MODEL2 = -pragma-define:CRT_TRIM_BSS=1
 # Adam system font instead of the z88dk default
 LDFLAGS_EXTRA_ADAM = -pragma-redirect:CRT_FONT=_font_8x8_coleco_adam_system
 
-AUTOEXEC_COCO = src/coco/autoexec.bas
 AUTOEXEC_MSDOS = src/msdos/AUTOEXEC.BAT
-
-coco/disk-post::
-	decb copy -t $(AUTOEXEC_COCO) $(R2R_DIR)/coco/$(PRODUCT).dsk,AUTOEXEC.BAS
 
 # The disk boots FreeDOS: the FujiNet ISA card's ROM boots slot 1 with no DOS
 # loaded. KERNEL.SYS goes on first (its boot sector wants it contiguous), the
@@ -114,10 +104,65 @@ msdos/disk-post::
 	mcopy -i $$img $(CACHE_PLATFORM)/disk/* "::/"
 
 ########################################
-# Atari and Apple II: the client with proportional type, in src/bitmap
+# CoCo
+
+# There are two lobbies on the disk with proportional type, and lobload runs the right one:
+#   lobby3.bin  for the CoCo 3
+#   lobby2.bin  for a CoCo 1 or 2 with at least 32K
+# They are made by building this platform again, with PRODUCT=lobby3 and PRODUCT=lobby2. lobby.bin
+# is the text client, which can be started with LOADM"LOBBY":EXEC.
+LOBBY_BITMAP = lobby3 lobby2
+COCO_BITMAP = $(if $(filter coco,$(PLATFORM)),$(filter $(LOBBY_BITMAP),$(PRODUCT)))
+
+ifneq ($(COCO_BITMAP),)
+COCO_DIRS_lobby3 = src/coco3
+COCO_DIRS_lobby2 = src/coco2 src/bitmap/mono
+SRC_DIRS = src/bitmap src/bitmap/cmoc $(COCO_DIRS_$(PRODUCT))
+# Only the text client needs this
+HIRESTXT_LIB = __UNDEFINED__
+# BASIC and its disk buffers stay, as they start the games, and so does its stack, at the end of
+# memory. On a CoCo 1 or 2 the screen is in BASIC's graphics pages, from $$0E00 to $$25FF.
+LDFLAGS_EXTRA_COCO = $(if $(filter lobby3,$(PRODUCT)),--org=0E00,--org=2600) --limit=7D00
+else
+# Disk BASIC's own reserved workspace (FCBs, sector buffers) and the
+# hirestxt screen buffer both live below $2600; code must load above that,
+# not merely above the screen buffer. Use cmoc's stock $2800 default.
+LDFLAGS_EXTRA_COCO = --org=2800 --limit=7C00
+
+AUTOEXEC_COCO = src/coco/autoexec.bas
+LOBLOAD_COCO = src/coco/lobload/lobload.c
+LOBLOAD_BIN = $(R2R_DIR)/coco/lobload.bin
+LOBBY_BITMAP_BINS = $(LOBBY_BITMAP:%=$(R2R_DIR)/coco/%.bin)
+DISK_EXTRA_DEPS_COCO := $(AUTOEXEC_COCO) $(LOBLOAD_BIN) $(LOBBY_BITMAP_BINS)
+
+ifeq ($(PLATFORM),coco)
+$(LOBLOAD_BIN): $(LOBLOAD_COCO) | $(R2R_PD)
+	cmoc -o $@ $<
+
+$(LOBBY_BITMAP_BINS): $(R2R_DIR)/coco/%.bin: FORCE
+	$(MAKE) -f mekkogx/platforms/coco.mk PRODUCT=$* product
+
+.PHONY: FORCE
+FORCE:
+endif
+
+coco/disk-post::
+	decb copy -t $(AUTOEXEC_COCO) $(R2R_DIR)/coco/$(PRODUCT).dsk,AUTOEXEC.BAS
+	decb copy -b -2 $(LOBLOAD_BIN) $(R2R_DIR)/coco/$(PRODUCT).dsk,LOBLOAD.BIN
+	decb copy -b -2 $(R2R_DIR)/coco/lobby3.bin $(R2R_DIR)/coco/$(PRODUCT).dsk,LOBBY3.BIN
+	decb copy -b -2 $(R2R_DIR)/coco/lobby2.bin $(R2R_DIR)/coco/$(PRODUCT).dsk,LOBBY2.BIN
+endif
+CFLAGS_EXTRA_COCO += -Wno-const
+
+########################################
+# Atari, Apple II and CoCo: the client with proportional type, in src/bitmap
 
 ifneq ($(filter atari apple2,$(PLATFORM)),)
-SRC_DIRS = src/bitmap src/bitmap/cc65 src/%PLATFORM%
+BITMAP_DIRS_apple2 = src/bitmap/mono
+SRC_DIRS = src/bitmap src/bitmap/cc65 $(BITMAP_DIRS_$(PLATFORM)) src/%PLATFORM%
+endif
+
+ifneq ($(filter atari apple2,$(PLATFORM))$(COCO_BITMAP),)
 
 # propfont draws the text: https://github.com/nwah/propfont
 PROPFONT_COMMIT = 9a67ff0bdbeffa24729103fc79cf9d401bf920cd
@@ -137,10 +182,12 @@ $(PROPFONT_DIR)/Makefile:
 $(PROPFONT_LIB): | $(PROPFONT_DIR)/Makefile
 	$(MAKE) -C $(PROPFONT_DIR) build/$(@F)
 
+ifeq ($(COCO_BITMAP),)
 CFLAGS_EXTRA_$(PLATFORM_UC) = -Cl
 EXTRA_INCLUDE_$(PLATFORM_UC) = src/$(PLATFORM) src/bitmap $(PROPFONT_DIR)/src/cc65
 EXTRA_C_DEPS_$(PLATFORM_UC) = $(PROPFONT_LIB)
 LIBS_EXTRA_$(PLATFORM_UC) = $(PROPFONT_LIB)
+endif
 
 ASFLAGS_EXTRA_ATARI = --bin-include-dir src/bitmap/fonts
 EXTRA_S_DEPS_ATARI = src/bitmap/fonts/helvR10.pf
@@ -162,6 +209,37 @@ $(APPLE2_FONTS)/helvR10.pf: src/bitmap/fonts/helvR10.pf | $(PROPFONT_DIR)/Makefi
 # The program goes above the hi-res page, and up to ProDOS. propfont.cfg gives it more zero page.
 LDFLAGS_EXTRA_APPLE2 = -C $(PROPFONT_DIR)/src/apple2/propfont.cfg --start-addr 0x4000 \
   -Wl -D,__HIMEM__=0xBF00,-D,__STACKSIZE__=0x400 -m $(OBJ_DIR)/lobby.map
+
+# propfont draws in the CoCo 2's 256x192. The patch, from FujiNet News, makes that the CoCo 3's
+# 320x192.
+PROPFONT_COCO3 = $(PROPFONT_DIR)-coco3
+PROPFONT_COCO = $(if $(filter lobby3,$(PRODUCT)),$(PROPFONT_COCO3),$(PROPFONT_DIR))
+# The CoCo 1 and 2 have the one without shift tables, which is a little slower and takes 2K less
+PROPFONT_COCO_NAME = propfont-coco$(if $(filter lobby2,$(PRODUCT)),-0k)
+PROPFONT_COCO_LIB = $(PROPFONT_COCO)/build/lib$(PROPFONT_COCO_NAME).a
+
+$(PROPFONT_DIR)/build/lib$(PROPFONT_COCO_NAME).a: | $(PROPFONT_DIR)/Makefile
+	$(MAKE) -C $(PROPFONT_DIR) build/$(@F)
+
+$(PROPFONT_COCO3)/build/libpropfont-coco.a: src/coco3/propfont-320.patch | $(PROPFONT_DIR)/Makefile
+	rm -rf $(PROPFONT_COCO3)
+	mkdir -p $(PROPFONT_COCO3)
+	cp -R $(PROPFONT_DIR)/Makefile $(PROPFONT_DIR)/src $(PROPFONT_COCO3)
+	patch -d $(PROPFONT_COCO3) -p1 < $<
+	$(MAKE) -C $(PROPFONT_COCO3) TARGET=coco
+
+# propfont reads a font by columns here
+COCO_FONTS = $(CACHE_DIR)/coco-fonts
+EXTRA_ASM_DEPS_COCO = $(COCO_FONTS)/helvR10.pf
+$(COCO_FONTS)/helvR10.pf: src/bitmap/fonts/helvR10.pf | $(PROPFONT_DIR)/Makefile
+	mkdir -p $(@D)
+	python3 $(PROPFONT_DIR)/tools/pfcol.py $< $@
+
+ifneq ($(COCO_BITMAP),)
+EXTRA_INCLUDE_COCO = $(SRC_DIRS) $(PROPFONT_COCO)/src/cmoc
+EXTRA_C_DEPS_COCO = $(PROPFONT_COCO_LIB)
+LIBS_EXTRA_COCO = -L$(PROPFONT_COCO)/build -l$(PROPFONT_COCO_NAME)
+endif
 endif
 
 atari/r2r-post::

@@ -22,6 +22,7 @@
 #define PAPER           0
 #define draw_in(zone, side) ((void)(zone))
 #define styles_scrolled(side, by)
+#define bar_changed(side)
 
 #define SELECT_KEY      "RETURN"
 #define BACK_KEY        "ESC"

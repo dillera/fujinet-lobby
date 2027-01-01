@@ -1,0 +1,60 @@
+propfont for the CoCo 3's shadow screen: lines of 40 bytes, and x coordinates over 255.
+From FujiNet News, which also moves its tables.
+
+--- a/src/cmoc/propfont.asm
++++ b/src/cmoc/propfont.asm
+@@ -24,3 +24,3 @@
+         INCLUDE "modes.inc"
+-STRIDE  set     32
++STRIDE  set     40
+ BIAS    equ 128                 ; makes the offsets of the first rows fit in 8 bits: 0-7 of 32
+@@ -177,3 +177,2 @@
+         subd    #1
+-        IFDEF PF_MULTI
+         pshs    b
+@@ -182,9 +181,2 @@
+         puls    b
+-        ELSE
+-        tfr     b,a
+-        lsra
+-        lsra
+-        lsra
+-        sta     >rcol
+-        ENDC
+         andb    #7
+@@ -195,3 +187,2 @@
+ 
+-        IFDEF PF_MULTI
+ column  lsra                    ; D = x -> B = its column
+@@ -203,3 +194,2 @@
+         rts
+-        ENDC
+ 
+@@ -418,3 +408,2 @@
+ dr_edge
+-        IFDEF PF_MULTI
+         pshs    b
+@@ -423,9 +412,2 @@
+         puls    b
+-        ELSE
+-        tfr     b,a
+-        lsra
+-        lsra
+-        lsra
+-        sta     <lcol
+-        ENDC
+         andb    #7
+--- a/src/cmoc/propfont.h
++++ b/src/cmoc/propfont.h
+@@ -10,3 +10,3 @@
+ 
+-#define PF_SCREEN_WIDTH   256
++#define PF_SCREEN_WIDTH   320
+ #define PF_SCREEN_HEIGHT  192
+--- a/src/cmoc/propfont.inc
++++ b/src/cmoc/propfont.inc
+@@ -9,3 +9,3 @@
+ 
+-PF_SCREEN_WIDTH  equ 256
++PF_SCREEN_WIDTH  equ 320
+ PF_SCREEN_HEIGHT equ 192

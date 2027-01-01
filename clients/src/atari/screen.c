@@ -137,7 +137,8 @@ void restyle(unsigned char zone, unsigned char left, unsigned char right) {
     zone_ink[zone] = ink;
 }
 
-void restart(void) {
+void restart(const char *program) {
+    (void)program;              /* it is in the first drive, as CONFIG would be */
     irq_off();
     asm("jmp $E477");           /* COLDSV */
 }

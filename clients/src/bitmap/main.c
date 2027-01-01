@@ -60,8 +60,9 @@ static void add_seats(const Table *t) {
 static uint8_t row_style(uint8_t side, uint8_t number, const uint8_t *players,
                          const uint8_t *seats) {
     uint8_t item = lists[side].top + number;
+    uint8_t count = lists[side].count;  /* cmoc 0.1.97 compares this wrong where it is */
 
-    if (item < lists[side].count) {
+    if (item < count) {
         if (item == lists[side].selected && (side == LEFT || focus == RIGHT))
             return side == focus ? STYLE_PICKED : STYLE_MARKED;
         if (*players)
@@ -97,18 +98,18 @@ static void show_header(void) {
     restyle(HEADER_ZONE, style, style);
     draw_in(HEADER_ZONE, LEFT);
     clear_lines(0, 0, LINE_BYTES, BAR_HEIGHT);
-    text(MARGIN, 2, qa_mode ? "QA TEST LOBBY" : "FUJINET GAME LOBBY", WIDTH);
+    text(MARGIN, 2, qa_mode ? "QA TEST LOBBY" : TITLE, WIDTH);
     if (game_count) {
         for (i = 0; i != game_count; ++i)
             players += games[i].players;
         *line = 0;
         add_count(game_count, " game");
-        length = strlen(line);
+        length = (uint8_t)strlen(line);
         add(", ");
         add_count(players, " player");
-        if (pf_text_width(line) + pf_text_width(username) > WIDTH - SPLIT - 3 * MARGIN)
+        if (pf_text_width(line) + pf_text_width(username) > WIDTH - TOTALS_X - 2 * MARGIN)
             line[length] = 0;
-        text(SPLIT + MARGIN, 2, line, WIDTH);
+        text(TOTALS_X, 2, line, WIDTH);
     }
     text_right(WIDTH - MARGIN, 2, username);
 }
@@ -120,7 +121,9 @@ static void show_keys(void) {
     key(" " BACK_KEY " ", focus == LEFT ? "exit" : "games");
     key(" R ", "refresh");
     key(" Q ", qa_mode ? "live" : "QA");
+#ifndef NO_NAME_KEY
     key(" C ", "name");
+#endif
 }
 
 static void show_row(uint8_t side, uint8_t number) {
@@ -363,7 +366,7 @@ static void play(void) {
     color_about(STYLE_INPUT);
     problem = mount_client(games[game].type);
     if (!problem)
-        restart();
+        restart(client_path());
     about(0, "", problem);
     about(1, "", "Press a key.");
     wait_for_input();
@@ -377,7 +380,7 @@ static void ask_name(void) {
     char c = 0;
 
     strncpy(name, username, NAME_MOST);
-    length = strlen(name);
+    length = (uint8_t)strlen(name);
     color_about(STYLE_INPUT);
     about(1, "", "2 to 8 letters and digits, then " SELECT_KEY);
     for (;;) {
@@ -431,7 +434,7 @@ static void act(uint8_t input) {
         case I_BACK:
             if (focus == LEFT) {
                 fuji_set_boot_mode(0);      /* CONFIG */
-                restart();
+                restart(0);
             }
             /* fall through */
         case I_LEFT:
@@ -448,6 +451,11 @@ static void act(uint8_t input) {
             ask_name();
             show_about();
             break;
+#ifdef next_colors
+        case I_COLORS:
+            next_colors();
+            break;
+#endif
     }
 }
 

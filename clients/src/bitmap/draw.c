@@ -3,14 +3,16 @@
 #include "screen.h"
 
 #define GAP             5       /* between a name and what is next to it */
-#define COUNT_WIDTH     20      /* of "8/8", and a space */
-#define SEAT_WIDTH      7
+#define COUNT_WIDTH     18      /* of "8/8", and a space */
 #define KEYS_TEXT       (KEYS_TOP + KEYS_HEIGHT - ROW_HEIGHT)
 #define MOST_SEATS      8       /* to draw */
 #define ELLIPSIS        "..."
 #define LIST_LINES      (ROWS * ROW_HEIGHT - 1)
 
-/* in cc65/scroll.s */
+/* in cc65/scroll.s and cmoc/scroll.asm */
+#ifndef __CC65__
+#define __fastcall__
+#endif
 void __fastcall__ copy_lines(unsigned char to, unsigned char from, unsigned char lines,
                              unsigned char column, unsigned char bytes);
 
@@ -40,7 +42,7 @@ void text(int x, unsigned char y, const char *string, unsigned room) {
 
     if (pf_text_width(string) > room) {
         strncpy(cut, string, sizeof cut - sizeof ELLIPSIS);
-        length = strlen(cut);
+        length = (unsigned char)strlen(cut);
         do {
             strcpy(cut + --length, ELLIPSIS);
         } while (length && pf_text_width(cut) > room);
@@ -63,7 +65,7 @@ void key(const char *name, const char *does) {
         key_x = MARGIN;
         return;
     }
-    width = pf_text_width(name);
+    width = (unsigned char)pf_text_width(name);
     pf_set_mode(PF_INVERT);
     /* The keycap begins a line above the letters */
     pf_set_clip(key_x, KEYS_TOP, key_x + width, KEYS_TOP + KEYS_HEIGHT);
@@ -135,8 +137,8 @@ void scroll_bar(unsigned char side, unsigned char top, unsigned char count) {
     unsigned char first = 0, last = 0, line;
 
     if (count > ROWS) {
-        first = (unsigned)LIST_LINES * top / count;
-        last = (unsigned)LIST_LINES * (top + ROWS) / count;
+        first = (unsigned char)((unsigned)LIST_LINES * top / count);
+        last = (unsigned char)((unsigned)LIST_LINES * (top + ROWS) / count);
     }
     if (first == bar_first[side] && last == bar_last[side])
         return;
@@ -145,14 +147,31 @@ void scroll_bar(unsigned char side, unsigned char top, unsigned char count) {
     for (line = 0; line != LIST_LINES; ++line)
         pf_line(LIST_TOP + line)[column] =
             line >= first && line < last ? bars[side] : no_bars[side];
+    bar_changed(side);
 }
 
 void about(unsigned char line, const char *label, const char *string) {
     unsigned char y = ABOUT_TOP + line * ROW_HEIGHT;
-    unsigned char width = pf_text_width(label);
+    unsigned char width = (unsigned char)pf_text_width(label);
 
     draw_in(ABOUT_ZONE + line, LEFT);
     clear_lines(0, y, LINE_BYTES, ROW_HEIGHT);
     pf_draw(MARGIN, y + 1, label);
     text(MARGIN + width, y + 1, string, WIDTH - 2 * MARGIN - width);
 }
+
+#ifdef HOURGLASS
+#define BUSY_LINES      9
+
+void draw_hourglass(unsigned char on) {
+    /* The same from left to right, so the order of the pixels doesn't matter */
+    static const unsigned char hourglass[BUSY_LINES] = {
+        0x7F, 0x22, 0x3E, 0x1C, 0x08, 0x14, 0x2A, 0x3E, 0x7F
+    };
+    unsigned char line;
+
+    draw_in(KEYS_ZONE, LEFT);
+    for (line = 0; line != BUSY_LINES; ++line)
+        pf_line(KEYS_TOP + 2 + line)[LINE_BYTES - 1] = on ? hourglass[line] : 0;
+}
+#endif
