@@ -15,9 +15,22 @@
 #define SPLIT_BYTE      16
 #define BAR_LEFT        0x18
 #define BAR_RIGHT       0x18
+#define NO_BAR_LEFT     0
+#define NO_BAR_RIGHT    0
+
+/* Styles are only colors here, so drawing doesn't depend on them */
+#define PAPER           0
+#define draw_in(zone, side) ((void)(zone))
+#define styles_scrolled(side, by)
 
 #define SELECT_KEY      "RETURN"
 #define BACK_KEY        "ESC"
+#define RULE_HEIGHT     0
+#define KEYS_HEIGHT     13
+#define KEY_GAP         9
+
+/* Tables to keep: with BASIC there is no room for more */
+#define POOL            56
 
 /* The spinner, in irq.s */
 extern unsigned char spinning;

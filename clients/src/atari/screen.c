@@ -37,7 +37,7 @@ static const unsigned char zone_lines[ZONES] = {
     ROW_HEIGHT, ROW_HEIGHT, ROW_HEIGHT, ROW_HEIGHT, ROW_HEIGHT, ROW_HEIGHT,
     ROW_HEIGHT, ROW_HEIGHT, ROW_HEIGHT, ROW_HEIGHT, ROW_HEIGHT, ROW_HEIGHT,
     ROW_HEIGHT, ROW_HEIGHT,
-    BAR_HEIGHT
+    KEYS_HEIGHT
 };
 
 /* The background on each side. Text has the same hue, and a brightness of its own that both

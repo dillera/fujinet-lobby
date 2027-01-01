@@ -34,10 +34,26 @@ the QA lobby, C changes your name.
 
 - The colors are players that cover the whole screen, with the text showing through: `src/atari/irq.s` explains that.
 - A game's tables are asked for when it has been selected for a moment, and then kept until R.
-- With BASIC there are only a few hundred bytes free. The comment at `LDFLAGS_EXTRA_ATARI` in the
+- With BASIC there are only about a hundred bytes free. The comment at `LDFLAGS_EXTRA_ATARI` in the
   makefile has the limit.
 - The font is Adobe Helvetica, from X.Org: its license is `src/bitmap/fonts/COPYING`, and propfont's is
   `src/bitmap/LICENSE.propfont`.
+
+## Apple II
+
+`make apple2` builds `r2r/apple2/lobby.po`, a ProDOS disk to boot from. It needs 64K, and runs on a
+II Plus and later. It is the Atari's client on the hi-res screen: the same two lists, with their own
+code in `src/apple2` and the rest shared in `src/bitmap`.
+
+Arrow keys or a joystick move, and left and right go from one list to the other. A II Plus has no up
+and down arrows: A and Z, or - and =, do the same. RETURN, space or the joystick's button picks, ESC
+goes back (from the games, to CONFIG). R refreshes, Q switches to the QA lobby, C changes your name.
+
+- Hi-res has no colors to spare, so the selection is inverted, and in the list that the keys don't work
+  on it has a line above and below. On a color screen the text has colored edges, so it is best in
+  monochrome.
+- The program goes from $4000, above the screen, to ProDOS at $BF00. About 4K are free.
+- `src/bitmap/screen.h` lists what a new machine has to have.
 
 ## ZX Spectrum
 

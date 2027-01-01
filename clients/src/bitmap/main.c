@@ -56,30 +56,31 @@ static void add_seats(const Table *t) {
 
 /* Colors */
 
-static uint8_t row_style(uint8_t side, uint8_t number) {
+/* Of a game or a table, by how many are playing there. A game has no seats. */
+static uint8_t row_style(uint8_t side, uint8_t number, const uint8_t *players,
+                         const uint8_t *seats) {
     uint8_t item = lists[side].top + number;
-    const Table *t;
 
     if (item < lists[side].count) {
         if (item == lists[side].selected && (side == LEFT || focus == RIGHT))
             return side == focus ? STYLE_PICKED : STYLE_MARKED;
-        if (side == LEFT) {
-            if (games[item].players)
-                return STYLE_LIVE;
-        } else {
-            t = tables_of(shown) + item;
-            if (t->players)
-                return t->players >= t->seats ? STYLE_FULL : STYLE_LIVE;
-        }
+        if (*players)
+            return seats && *players >= *seats ? STYLE_FULL : STYLE_LIVE;
     }
     return number & 1 ? STYLE_ROW2 : STYLE_ROW;
 }
 
 static void color_rows(void) {
+    const Game *g = games + lists[LEFT].top;
+    const Table *t = tables_of(shown) + lists[RIGHT].top;
     uint8_t number;
 
-    for (number = 0; number != ROWS; ++number)
-        restyle(LIST_ZONE + number, row_style(LEFT, number), row_style(RIGHT, number));
+    for (number = 0; number != ROWS; ++number) {
+        restyle(LIST_ZONE + number, row_style(LEFT, number, &g->players, 0),
+                row_style(RIGHT, number, &t->players, &t->seats));
+        ++g;
+        ++t;
+    }
 }
 
 static void color_about(uint8_t style) {
@@ -90,10 +91,11 @@ static void color_about(uint8_t style) {
 /* What is where */
 
 static void show_header(void) {
-    uint8_t i, style = qa_mode ? STYLE_QA_HEADER : STYLE_HEADER;
+    uint8_t i, length, style = qa_mode ? STYLE_QA_HEADER : STYLE_HEADER;
     unsigned players = 0;
 
     restyle(HEADER_ZONE, style, style);
+    draw_in(HEADER_ZONE, LEFT);
     clear_lines(0, 0, LINE_BYTES, BAR_HEIGHT);
     text(MARGIN, 2, qa_mode ? "QA TEST LOBBY" : "FUJINET GAME LOBBY", WIDTH);
     if (game_count) {
@@ -101,8 +103,11 @@ static void show_header(void) {
             players += games[i].players;
         *line = 0;
         add_count(game_count, " game");
+        length = strlen(line);
         add(", ");
         add_count(players, " player");
+        if (pf_text_width(line) + pf_text_width(username) > WIDTH - SPLIT - 3 * MARGIN)
+            line[length] = 0;
         text(SPLIT + MARGIN, 2, line, WIDTH);
     }
     text_right(WIDTH - MARGIN, 2, username);
@@ -284,13 +289,15 @@ static void load_games(void) {
     if (game_count)
         show_list(LEFT);
     else
-        show_message(LEFT, fine ? "No games." : failure("No games."));
+        show_message(LEFT, fine || fetch_error == NOTHING_THERE ? "No games." : "No answer.");
     show_tables();
     show_keys();
-    if (game_count)
+    if (game_count) {
         load_tables();
-    else
-        about(0, "", "Press R to try again.");
+    } else {
+        about(0, "", fine ? "" : failure(""));
+        about(1, "", "Press R to try again.");
+    }
     idle = 0;
 }
 
@@ -298,6 +305,7 @@ static void move(int8_t by) {
     uint8_t count = lists[focus].count;
     uint8_t *selected = &lists[focus].selected, *top = &lists[focus].top;
     uint8_t old_top = *top;
+    bool scrolls;
 
     if (count < 2)
         return;
@@ -313,14 +321,14 @@ static void move(int8_t by) {
         *top = *selected - ROWS + 1;
 
     about_old = true;
-    color_rows();
-    if (*top == old_top)
-        return;
-    if (count > ROWS + 1 && (*top == old_top + 1 || *top + 1 == old_top)) {
+    scrolls = count > ROWS + 1 && (*top == old_top + 1 || *top + 1 == old_top);
+    if (scrolls)
         scroll_rows(focus, by);
+    color_rows();
+    if (scrolls) {
         show_row(focus, by > 0 ? ROWS - 1 : 0);
         scroll_bar(focus, *top, count);
-    } else {
+    } else if (*top != old_top) {
         show_list(focus);
     }
 }

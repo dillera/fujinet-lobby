@@ -114,17 +114,17 @@ msdos/disk-post::
 	mcopy -i $$img $(CACHE_PLATFORM)/disk/* "::/"
 
 ########################################
-# Atari: the client with proportional type, in src/bitmap and src/atari
+# Atari and Apple II: the client with proportional type, in src/bitmap
 
-ifeq ($(PLATFORM),atari)
-SRC_DIRS = src/bitmap src/bitmap/cc65 src/atari
+ifneq ($(filter atari apple2,$(PLATFORM)),)
+SRC_DIRS = src/bitmap src/bitmap/cc65 src/%PLATFORM%
 
 # propfont draws the text: https://github.com/nwah/propfont
 PROPFONT_COMMIT = 9a67ff0bdbeffa24729103fc79cf9d401bf920cd
 PROPFONT_URL = https://github.com/nwah/propfont/archive/$(PROPFONT_COMMIT).tar.gz
 PROPFONT_DIR = $(CACHE_DIR)/propfont-$(PROPFONT_COMMIT)
-# The one with half of the shift tables, which draws 9% slower and takes 2K less
-PROPFONT_LIB = $(PROPFONT_DIR)/build/propfont-atari-2k.lib
+# The Atari has the one with half of the shift tables, which draws 9% slower and takes 2K less
+PROPFONT_LIB = $(PROPFONT_DIR)/build/propfont-$(PLATFORM)$(if $(filter atari,$(PLATFORM)),-2k).lib
 
 $(PROPFONT_DIR)/Makefile:
 	mkdir -p $(CACHE_DIR)
@@ -137,18 +137,31 @@ $(PROPFONT_DIR)/Makefile:
 $(PROPFONT_LIB): | $(PROPFONT_DIR)/Makefile
 	$(MAKE) -C $(PROPFONT_DIR) build/$(@F)
 
-CFLAGS_EXTRA_ATARI = -Cl
-EXTRA_INCLUDE_ATARI = src/atari src/bitmap $(PROPFONT_DIR)/src/cc65
+CFLAGS_EXTRA_$(PLATFORM_UC) = -Cl
+EXTRA_INCLUDE_$(PLATFORM_UC) = src/$(PLATFORM) src/bitmap $(PROPFONT_DIR)/src/cc65
+EXTRA_C_DEPS_$(PLATFORM_UC) = $(PROPFONT_LIB)
+LIBS_EXTRA_$(PLATFORM_UC) = $(PROPFONT_LIB)
+
 ASFLAGS_EXTRA_ATARI = --bin-include-dir src/bitmap/fonts
-EXTRA_C_DEPS_ATARI = $(PROPFONT_LIB)
 EXTRA_S_DEPS_ATARI = src/bitmap/fonts/helvR10.pf
-LIBS_EXTRA_ATARI = $(PROPFONT_LIB)
 
 # The OS puts the 8K bitmap at the top of memory, where cc65 would have its stack: go below
 # it and its display list, which start at $$A036. With BASIC that is $$8036, so to run with it too,
 # BSS has to end below $$7E2F. cc65 checks that when the program starts.
 LDFLAGS_EXTRA_ATARI = -Wl -D,__RESERVED_MEMORY__=0x1BF0,-D,__STACKSIZE__=0x200 \
   -m $(OBJ_DIR)/lobby.map
+
+# The Apple II's screen has 7 pixels in a byte, so its font has to be converted
+APPLE2_FONTS = $(CACHE_DIR)/apple2-fonts
+ASFLAGS_EXTRA_APPLE2 = --bin-include-dir $(APPLE2_FONTS)
+EXTRA_S_DEPS_APPLE2 = $(APPLE2_FONTS)/helvR10.pf
+$(APPLE2_FONTS)/helvR10.pf: src/bitmap/fonts/helvR10.pf | $(PROPFONT_DIR)/Makefile
+	mkdir -p $(@D)
+	python3 $(PROPFONT_DIR)/tools/pf7.py $< $@
+
+# The program goes above the hi-res page, and up to ProDOS. propfont.cfg gives it more zero page.
+LDFLAGS_EXTRA_APPLE2 = -C $(PROPFONT_DIR)/src/apple2/propfont.cfg --start-addr 0x4000 \
+  -Wl -D,__HIMEM__=0xBF00,-D,__STACKSIZE__=0x400 -m $(OBJ_DIR)/lobby.map
 endif
 
 atari/r2r-post::

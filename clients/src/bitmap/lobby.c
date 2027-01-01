@@ -21,9 +21,6 @@
 #define BOOT_SLOT       0
 #define TRIES           2
 
-/* Tables stay here once they are loaded, one game's after another's, until it is full */
-#define POOL            56
-
 struct header {
     uint8_t count;
     uint8_t reserved[2];
@@ -37,6 +34,7 @@ uint8_t qa_mode;
 uint8_t fetch_error;
 char username[66];
 
+/* Tables stay here once they are loaded, one game's after another's, until it is full */
 static Table pool[POOL];
 static uint8_t pool_used;
 static uint8_t first_table[MAX_GAMES];

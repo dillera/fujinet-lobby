@@ -9,8 +9,18 @@
      WIDTH, LINE_BYTES      of the screen, in pixels and bytes
      SPLIT, SPLIT_BYTE      where the right list begins, in pixels and bytes
      BAR_LEFT, BAR_RIGHT    the scroll bars' pixels, in the last byte of each list
+     NO_BAR_LEFT and _RIGHT what is there without one
+     PAPER                  a byte of the background, where draw_in() said
+     draw_in(zone, side)    drawing is going to be there. Both halves of a zone that has one style
+                            over its whole width count as the left.
+     styles_scrolled(side, by)  the rows moved on the screen, as in scroll_rows()
      busy(on)               shows that it is waiting for the network
-     SELECT_KEY, BACK_KEY   what those keys are called */
+     waitvsync()            waits for the next frame, or for about as long
+     SELECT_KEY, BACK_KEY   what those keys are called
+     RULE_HEIGHT            of a line between the lists and what is below them
+     KEYS_HEIGHT            of the key bar, at least 11
+     KEY_GAP                pixels between its keys
+     POOL                   how many tables lobby.c keeps */
 #include "platform.h"
 
 #define ROWS            12      /* of a list */
@@ -20,7 +30,7 @@
 #define HEADING_TOP     BAR_HEIGHT
 #define HEADING_HEIGHT  12
 #define LIST_TOP        (HEADING_TOP + HEADING_HEIGHT)
-#define ABOUT_TOP       (LIST_TOP + ROWS * ROW_HEIGHT)
+#define ABOUT_TOP       (LIST_TOP + ROWS * ROW_HEIGHT + RULE_HEIGHT)
 #define KEYS_TOP        (ABOUT_TOP + 2 * ROW_HEIGHT)
 
 enum {

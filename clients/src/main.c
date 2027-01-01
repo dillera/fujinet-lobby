@@ -96,13 +96,6 @@ DeviceSlot device_slots[FUJI_DEVICE_SLOT_COUNT];
   #define COLD_BOOT fuji_a7800_config()
 #endif
 
-#ifdef __APPLE2__
-  #define PLATFORM "apple2"
-  #define ACTION_VERB ", press"
-  #define BOOT_KEY "RETURN"
-  #define BOOT_WORD "boot"
-#endif
-
 #ifdef _CMOC_VERSION_
 #define ACTION_VERB ", press"
 #define BOOT_KEY "ENTER"
