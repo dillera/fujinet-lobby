@@ -71,6 +71,7 @@ static unsigned char key_input(unsigned char key) {
         case LETTER('R'):   return I_REFRESH;
         case LETTER('Q'):   return I_QA;
         case LETTER('C'):   return I_NAME;
+        case LETTER('M'):   return I_MONO;
         case LETTER('S'):   return I_COLORS;
     }
     return I_NONE;

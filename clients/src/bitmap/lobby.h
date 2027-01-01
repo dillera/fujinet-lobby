@@ -5,7 +5,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "platform.h"
+
+#ifndef MAX_GAMES
 #define MAX_GAMES       64
+#endif
 #define MAX_TABLES      32      /* of one game */
 #define NOT_LOADED      0xFF
 

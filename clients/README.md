@@ -34,8 +34,7 @@ the QA lobby, C changes your name, and M switches mono mode on and off.
 
 - The colors are players that cover the whole screen, with the text showing through: `src/atari/irq.s` explains that.
 - A game's tables are asked for when it has been selected for a moment, and then kept until R.
-- The font is Adobe Helvetica, from X.Org: its license is `src/bitmap/fonts/COPYING`, and propfont's is
-  `src/bitmap/LICENSE.propfont`.
+- propfont's license is `src/bitmap/LICENSE.propfont`. For the fonts see below.
 
 ## Apple II
 
@@ -49,7 +48,7 @@ goes back (from the games, to CONFIG). R refreshes, Q switches to the QA lobby, 
 and M switches mono mode on and off.
 
 - Hi-res has no colors to spare, so the selection is inverted, and in the list that the keys don't work
-  on it has a line above and below. On a color screen the text has colored edges: see mono mode.
+  on it has a line above and below. On a color screen the text has colored edges: see below.
 - The program goes from $4000, above the screen, to ProDOS at $BF00. About 4K are free.
 - `src/bitmap/screen.h` lists what a new machine has to have.
 
@@ -69,7 +68,8 @@ other. The text client is on the disk too: `LOADM"LOBBY":EXEC`.
 
 Arrow keys or a joystick move, and left and right go from one list to the other. ENTER, space or the
 joystick's button picks, BREAK goes back (from the games, to CONFIG). R refreshes, Q switches to the
-QA lobby, C changes your name. A joystick works once its button has been pressed.
+QA lobby, C changes your name, and M switches mono mode on and off. A joystick works once its button
+has been pressed.
 
 S changes the colors: on a CoCo 3 from those for an RGB monitor to those for a TV, and on a CoCo 1 or
 2 from green to white.
@@ -80,18 +80,48 @@ S changes the colors: on a CoCo 3 from those for an RGB monitor to those for a T
   and `src/coco3/screen.c` copies what is new and adds the colors. `make_colors.py` has those, and
   makes `colors.h`.
 - On a CoCo 1 or 2 the screen is where BASIC has its graphics pages, and the program goes from $2600 to
-  $7D00 at most. There are a few hundred bytes free.
+  $7D00 at most. There are a few hundred bytes free. To fit, it shows 48 games at most, and two buffers
+  are in BASIC's text screen.
 - cmoc 0.1.97 can compare a variable with the first member of a structure in an array wrong. There is
   a note at the place in `src/bitmap/main.c` where it did.
 
-## Mono mode
+## C64
 
-On a composite monitor or a TV, a stroke that is one pixel wide has a color, even if it is white: two
-pixels take as long as a cycle of NTSC's color signal. M on the Atari and the Apple II changes to a
-font that `src/bitmap/tools/mono.py` makes, where all strokes are an even number of pixels wide, which
-leaves very little of that. M again changes back. The Atari's colors also become greys, and an Apple
-IIgs is told to leave color out of its signal. The letters are wider, so there is no room for Q in the
-key bar, but it works as always.
+`make c64` builds `r2r/c64/lobby.prg`. It needs FujiNet firmware from after November 2026, or a nightly
+build: what the C64 and the FujiNet say to each other changed in 2026. It is the same lobby again, with
+its own code in `src/c64`.
+
+Cursor keys or a joystick in port 2 move, and left and right go from one list to the other. RETURN, space
+or fire picks, STOP or the left arrow goes back (from the games, to CONFIG). R refreshes, Q switches to
+the QA lobby, C changes your name, and M switches mono mode on and off.
+
+- To start a game it starts the C64 again, without clearing memory, and has BASIC do
+  `LOAD"*",8,1` and `RUN`, as CONFIG does.
+- Rows are 11 pixels high and the C64 has colors for cells of 8, so the selection is inverted, as on the
+  Apple II.
+- The bitmap is at $A000, under BASIC, and its colors are at $8C00, where the program has to end.
+- Strings are in ASCII. Only what the FujiNet opens as `N:` has to be in PETSCII.
+
+## Fonts and mono mode
+
+These lobbies show the letters that each machine has always had, but proportional:
+
+| Machine | Letters |
+|---|---|
+| Atari | the ROM's, at $E000, made proportional when the lobby starts |
+| C64 | the same, from the character ROM |
+| Apple II | `apple2e.pf`, those of an enhanced IIe, as programs can't read the video ROM. A II Plus gets its lowercase too |
+| CoCo 1 and 2 | `coco2.pf`, those of the MC6847T1 video chip, which programs can't read either. The chips without lowercase get it too |
+| CoCo 3 | `coco3.pf`, those of BASIC's graphics screens, at $F09D in the ROM |
+
+M changes to mono mode: black and white, and Helvetica Bold, from X.Org, whose license is
+`src/bitmap/fonts/COPYING`. It is for composite monitors and TVs. There a stroke that is one pixel wide
+has a color, even if it is white, as two pixels take about as long as a cycle of NTSC's color signal.
+Most of Helvetica Bold's strokes are two pixels wide, which leaves about half of that color. The Atari's
+own letters have such strokes too. An Apple IIgs and a CoCo 3 are also told to leave color out of their
+composite signal. M again changes back.
+
+The key bar shows the keys that there is room for. The others work too.
 
 ## ZX Spectrum
 

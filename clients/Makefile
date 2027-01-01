@@ -155,14 +155,15 @@ endif
 CFLAGS_EXTRA_COCO += -Wno-const
 
 ########################################
-# Atari, Apple II and CoCo: the client with proportional type, in src/bitmap
+# Atari, Apple II, C64 and CoCo: the client with proportional type, in src/bitmap
 
-ifneq ($(filter atari apple2,$(PLATFORM)),)
+ifneq ($(filter atari apple2 c64,$(PLATFORM)),)
 BITMAP_DIRS_apple2 = src/bitmap/mono
+BITMAP_DIRS_c64 = src/bitmap/mono
 SRC_DIRS = src/bitmap src/bitmap/cc65 $(BITMAP_DIRS_$(PLATFORM)) src/%PLATFORM%
 endif
 
-ifneq ($(filter atari apple2,$(PLATFORM))$(COCO_BITMAP),)
+ifneq ($(filter atari apple2 c64,$(PLATFORM))$(COCO_BITMAP),)
 
 # propfont draws the text: https://github.com/nwah/propfont
 PROPFONT_COMMIT = 9a67ff0bdbeffa24729103fc79cf9d401bf920cd
@@ -189,14 +190,8 @@ EXTRA_C_DEPS_$(PLATFORM_UC) = $(PROPFONT_LIB)
 LIBS_EXTRA_$(PLATFORM_UC) = $(PROPFONT_LIB)
 endif
 
-# The font for composite monitors is made from the other one
-MONO_FONT = $(CACHE_DIR)/mono-font/helvR10mono.pf
-$(MONO_FONT): src/bitmap/fonts/helvR10.pf src/bitmap/tools/mono.py
-	mkdir -p $(@D)
-	python3 src/bitmap/tools/mono.py $< $@
-
-ASFLAGS_EXTRA_ATARI = --bin-include-dir src/bitmap/fonts --bin-include-dir $(dir $(MONO_FONT))
-EXTRA_S_DEPS_ATARI = src/bitmap/fonts/helvR10.pf $(MONO_FONT)
+ASFLAGS_EXTRA_ATARI = --bin-include-dir src/bitmap/fonts
+EXTRA_S_DEPS_ATARI = src/bitmap/fonts/Helvetica-Bold-10.pf
 
 # The OS puts the 8K bitmap at the top of memory, where cc65 would have its stack: go below
 # it and its display list, which start at $$A036. cc65 checks that when the program starts.
@@ -206,17 +201,22 @@ LDFLAGS_EXTRA_ATARI = -Wl -D,__RESERVED_MEMORY__=0x1BF0,-D,__STACKSIZE__=0x200 \
 # The Apple II's screen has 7 pixels in a byte, so its font has to be converted
 APPLE2_FONTS = $(CACHE_DIR)/apple2-fonts
 ASFLAGS_EXTRA_APPLE2 = --bin-include-dir $(APPLE2_FONTS)
-EXTRA_S_DEPS_APPLE2 = $(APPLE2_FONTS)/helvR10.pf $(APPLE2_FONTS)/helvR10mono.pf
-$(APPLE2_FONTS)/helvR10.pf: src/bitmap/fonts/helvR10.pf | $(PROPFONT_DIR)/Makefile
-	mkdir -p $(@D)
-	python3 $(PROPFONT_DIR)/tools/pf7.py $< $@
-$(APPLE2_FONTS)/helvR10mono.pf: $(MONO_FONT) | $(PROPFONT_DIR)/Makefile
+EXTRA_S_DEPS_APPLE2 = $(APPLE2_FONTS)/apple2e.pf $(APPLE2_FONTS)/Helvetica-Bold-10.pf
+$(APPLE2_FONTS)/%.pf: src/bitmap/fonts/%.pf | $(PROPFONT_DIR)/Makefile
 	mkdir -p $(@D)
 	python3 $(PROPFONT_DIR)/tools/pf7.py $< $@
 
 # The program goes above the hi-res page, and up to ProDOS. propfont.cfg gives it more zero page.
 LDFLAGS_EXTRA_APPLE2 = -C $(PROPFONT_DIR)/src/apple2/propfont.cfg --start-addr 0x4000 \
   -Wl -D,__HIMEM__=0xBF00,-D,__STACKSIZE__=0x400 -m $(OBJ_DIR)/lobby.map
+
+ASFLAGS_EXTRA_C64 = --bin-include-dir src/bitmap/fonts
+EXTRA_S_DEPS_C64 = src/bitmap/fonts/Helvetica-Bold-10.pf
+
+# The program goes up to the screen's colors at $$8C00, with the bitmap at $$A000, where BASIC is off.
+# propfont.cfg gives it more zero page.
+LDFLAGS_EXTRA_C64 = -C $(PROPFONT_DIR)/src/c64/propfont.cfg \
+  -Wl -D,__STACKSIZE__=0x400 -m $(OBJ_DIR)/lobby.map
 
 # propfont draws in the CoCo 2's 256x192. The patch, from FujiNet News, makes that the CoCo 3's
 # 320x192.
@@ -238,8 +238,8 @@ $(PROPFONT_COCO3)/build/libpropfont-coco.a: src/coco3/propfont-320.patch | $(PRO
 
 # propfont reads a font by columns here
 COCO_FONTS = $(CACHE_DIR)/coco-fonts
-EXTRA_ASM_DEPS_COCO = $(COCO_FONTS)/helvR10.pf
-$(COCO_FONTS)/helvR10.pf: src/bitmap/fonts/helvR10.pf | $(PROPFONT_DIR)/Makefile
+EXTRA_ASM_DEPS_COCO = $(COCO_FONTS)/Helvetica-Bold-10.pf $(COCO_FONTS)/coco2.pf $(COCO_FONTS)/coco3.pf
+$(COCO_FONTS)/%.pf: src/bitmap/fonts/%.pf | $(PROPFONT_DIR)/Makefile
 	mkdir -p $(@D)
 	python3 $(PROPFONT_DIR)/tools/pfcol.py $< $@
 
@@ -251,6 +251,8 @@ endif
 endif
 
 # In front of the program goes a part that turns off BASIC before the rest loads, from FujiNet News
+# A build that stops before that must not leave the program behind: the next one would use it.
+.DELETE_ON_ERROR:
 atari/executable-post::
 	cl65 -t none -o $(OBJ_DIR)/nobasic.xex src/atari/loader/nobasic.s
 	cat $(OBJ_DIR)/nobasic.xex $(EXECUTABLE) > $(OBJ_DIR)/whole.xex

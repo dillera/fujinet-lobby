@@ -31,14 +31,13 @@ void invert(unsigned char top, unsigned char lines, unsigned char column, unsign
 /* There is less room than elsewhere */
 #define TITLE           "FUJINET LOBBY"
 #define TOTALS_X        88
-#define SEAT_WIDTH      6
-#define NO_NAME_KEY
 
 #define SELECT_KEY      "ENTER"
 #define BACK_KEY        "BREAK"
 #define RULE_HEIGHT     1
 #define KEYS_HEIGHT     12
-#define KEY_GAP         4
+#define KEY_GAP         3
+#define MARGIN          4
 
 #define HOURGLASS
 
@@ -47,8 +46,12 @@ void wait_frame(void);
 
 void next_colors(void);
 #define next_colors     next_colors
+void set_mono(unsigned char on);
 
-/* Tables to keep: with 32K there is no room for more */
-#define POOL            56
+/* With 32K there is no room for more games and tables to keep. Some of the rest is in BASIC's text
+   screen, which doesn't show. */
+#define MAX_GAMES       48
+#define POOL            36
+#define SPARE_MEMORY    0x0400
 
 #endif

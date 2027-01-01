@@ -22,6 +22,7 @@
 #define GIME_MODES      0x4C    /* not a CoCo 2's screen; banks on; $FE00 stays as it is */
 #define COCO_2_MODES    0xCC
 #define GRAPHICS        0x80
+#define NO_COLOR        0x10    /* in the composite signal */
 #define SIZE_320X192X16 0x1E
 
 /* The screen is like BASIC's HSCREEN 2: 320x192 in 16 colors, with lines of 160 bytes. (The mode
@@ -206,10 +207,22 @@ static void set_palette(const unsigned char *colors) {
         PALETTE[i] = colors[i];
 }
 
+static void show_colors(void) {
+    if (mono)
+        set_palette(greys[kind]);
+    else
+        set_palette(palettes[kind]);
+}
+
 /* For an RGB monitor, or for a TV */
 void next_colors(void) {
     kind ^= 1;
-    set_palette(palettes[kind]);
+    show_colors();
+}
+
+void set_mono(unsigned char on) {
+    VIDEO_MODE = on ? GRAPHICS | NO_COLOR : GRAPHICS;
+    show_colors();
 }
 
 void screen_on(void) {
@@ -234,7 +247,7 @@ void screen_on(void) {
     VERTICAL_SCROLL = 0;
     HORIZONTAL = 0;
     VIDEO_START = START_OF(SCREEN_BANK);
-    set_palette(palettes[kind]);
+    show_colors();
 }
 
 void leave_screen(void) {

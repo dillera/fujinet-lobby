@@ -7,6 +7,8 @@
 /* Each machine's own platform.h has:
      LOBBY_PLATFORM         what the lobby server calls it
      WIDTH, LINE_BYTES      of the screen, in pixels and bytes
+     COLUMN_STEP            how far apart a line's bytes are, if it isn't 1. Then it has its own
+                            fill_lines() too.
      SPLIT, SPLIT_BYTE      where the right list begins, in pixels and bytes
      BAR_LEFT, BAR_RIGHT    the scroll bars' pixels, in the last byte of each list
      NO_BAR_LEFT and _RIGHT what is there without one
@@ -22,13 +24,15 @@
      RULE_HEIGHT            of a line between the lists and what is below them
      KEYS_HEIGHT            of the key bar, at least 11
      KEY_GAP                pixels between its keys
-     NO_NAME_KEY            defined if there is no room in it for the one that changes the name
-     SEAT_WIDTH             of the squares in font_seats, with the space after them
+     MARGIN                 at the sides of each list, if it isn't 6
      TITLE, TOTALS_X        in the header, and where the numbers of games and players go
      next_colors()          for the key that changes the colors, if there is one
-     MONO                   defined if there is a mode for composite monitors, and what it takes
-                            besides another font: set_mono(on)
+     set_mono(on)           what the mode for composite monitors takes besides the bold font: black
+                            and white
      POOL                   how many tables lobby.c keeps
+     MAX_GAMES              how many games, if there is no room for 64
+     SPARE_MEMORY           384 bytes that nobody uses while the lobby runs, if it needs them
+     encode_url(url)        if the FujiNet doesn't want it in ASCII
      DEVICE_SLOTS           how many disks the FujiNet has, if it isn't 8 */
 #include "platform.h"
 
@@ -60,16 +64,21 @@ enum {
     STYLES
 };
 
+/* The machine's own letters, in each machine's native.s or native.asm, or made from its ROM */
+extern unsigned char font[];
 /* in cc65/font.s and cmoc/font.asm */
-extern const unsigned char font[], font_mono[], font_seats[];
+extern const unsigned char font_bold[], font_seats[];
+#define FONT_ASCENT     3       /* where a font has its rows above the baseline */
 
+#ifndef MARGIN
 #define MARGIN          6
+#endif
+#ifndef COLUMN_STEP
+#define COLUMN_STEP     1
+#endif
 #ifndef TITLE
 #define TITLE           "FUJINET GAME LOBBY"
 #define TOTALS_X        (SPLIT + MARGIN)
-#endif
-#ifndef SEAT_WIDTH
-#define SEAT_WIDTH      7
 #endif
 #ifdef HOURGLASS
 void draw_hourglass(unsigned char on);
@@ -86,18 +95,17 @@ void restyle(unsigned char zone, unsigned char left, unsigned char right);
 void restart(const char *program);
 
 /* In draw.c */
-#ifdef MONO
 extern unsigned char mono;
-#else
-#define mono            0
-#endif
-void use_font(void);
+void use_font(void);            /* the one for mono, or not */
 /* Text that is wider than its room ends in an ellipsis. */
 void clear_lines(unsigned char column, unsigned char top, unsigned char bytes,
                  unsigned char lines);
+void fill_lines(unsigned char column, unsigned char top, unsigned char bytes, unsigned char lines,
+                unsigned char value);
 void text(int x, unsigned char y, const char *string, unsigned room);
 void text_right(int end, unsigned char y, const char *string);
-/* A key on a keycap, and what it does. They go from left to right; keys(0, 0) starts again. */
+/* A key on a keycap, and what it does. They go from left to right, and those
+   that don't fit are left out; key(0, 0) starts again. */
 void key(const char *name, const char *does);
 /* A row of a list, by its place on the screen */
 void row(unsigned char side, unsigned char number, const char *name, const char *count);

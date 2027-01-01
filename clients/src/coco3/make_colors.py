@@ -3,14 +3,16 @@
 
 A color is red, green and blue, from 0 to 3 each. That is what the GIME takes for an RGB monitor. On
 a TV or a composite monitor the same numbers are other colors, so this also finds the ones there
-that are the most like it, by the voltages that XRoar's author measured (src/coco3.c there)."""
+that are the most like it, by the voltages that XRoar's author measured (src/coco3.c there).
+
+After it is the grey for mono, from 0 to 3."""
 from math import cos, pi, sin
 
 COLORS = [
-    ("BLACK", "000"), ("WHITE", "333"), ("PALE", "233"), ("GREY", "222"),
-    ("HEADER", "013"), ("QA_HEADER", "310"), ("HEADING", "001"),
-    ("LEFT_ROW", "002"), ("LEFT_ROW_2", "001"), ("RIGHT_ROW", "000"), ("RIGHT_ROW_2", "001"),
-    ("LIVE", "020"), ("FULL", "200"), ("PICKED", "320"), ("MARKED", "222"), ("ABOUT", "012"),
+    ("BLACK", "000", 0), ("WHITE", "333", 3), ("PALE", "233", 3), ("GREY", "222", 3),
+    ("HEADER", "013", 1), ("QA_HEADER", "310", 1), ("HEADING", "001", 0),
+    ("LEFT_ROW", "002", 0), ("LEFT_ROW_2", "001", 0), ("RIGHT_ROW", "000", 0), ("RIGHT_ROW_2", "001", 0),
+    ("LIVE", "020", 1), ("FULL", "200", 1), ("PICKED", "320", 3), ("MARKED", "222", 2), ("ABOUT", "012", 1),
 ]
 LEVELS = (0, .46, .736, .92)
 
@@ -44,10 +46,18 @@ def nearest(rgb):
 if __name__ == "__main__":
     print("/* Made by make_colors.py */")
     print("enum {\n    %s\n};\n" % ",\n    ".join(
-        ", ".join(name for name, _ in COLORS[at:at + 8]) for at in range(0, len(COLORS), 8)))
-    print("static const unsigned char palettes[2][%d] = {" % len(COLORS))
-    for name, function in ("for an RGB monitor", gime), ("for a TV", nearest):
-        values = ["0x%02X" % function([int(digit) for digit in rgb]) for _, rgb in COLORS]
-        print("    /* %s */\n    { %s,\n      %s }," % (
-            name, ", ".join(values[:8]), ", ".join(values[8:])))
-    print("};")
+        ", ".join(name for name, _, _ in COLORS[at:at + 8]) for at in range(0, len(COLORS), 8)))
+    for array, index in ("palettes", 1), ("greys", 2):
+        print("static const unsigned char %s[2][%d] = {" % (array, len(COLORS)))
+        for name, function in ("for an RGB monitor", gime), ("for a TV", nearest):
+            values = [color[index] for color in COLORS]
+            if array == "palettes":
+                values = [function([int(digit) for digit in rgb]) for rgb in values]
+            elif function is gime:
+                values = [gime([grey] * 3) for grey in values]
+            else:
+                values = [grey << 4 for grey in values]
+            values = ["0x%02X" % value for value in values]
+            print("    /* %s */\n    { %s,\n      %s }," % (
+                name, ", ".join(values[:8]), ", ".join(values[8:])))
+        print("};")

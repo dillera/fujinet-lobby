@@ -1,7 +1,6 @@
 /* The FujiNet game lobby in proportional type, on a bitmap: the games, and next to them the
    tables of the one that is selected.
    After the text client (../main.c) by Thomas Cherryhomes and Eric Carr. GPL v3, as that is. */
-#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 #include <fujinet-fuji.h>
@@ -122,14 +121,10 @@ static void show_keys(void) {
     if (lists[focus].count)
         key(" " SELECT_KEY " ", focus == LEFT ? "tables" : "play");
     key(" " BACK_KEY " ", focus == LEFT ? "exit" : "games");
+    key(" M ", mono ? "color" : "mono");
     key(" R ", "refresh");
-    if (!mono)                  /* its letters are wider */
-        key(" Q ", qa_mode ? "live" : "QA");
-#ifdef MONO
-    key(" M ", mono ? "color" : "mono");       /* there is no room for C too */
-#elif !defined(NO_NAME_KEY)
+    key(" Q ", qa_mode ? "live" : "QA");
     key(" C ", "name");
-#endif
 }
 
 static void show_row(uint8_t side, uint8_t number) {
@@ -214,9 +209,21 @@ static void about_game(void) {
     }
 }
 
+/* The server's name in line, without the rest of its url */
+static void get_host(void) {
+    const char *from = strstr(urls.server, "://");
+    char *to = line;
+
+    from = from ? from + 3 : (const char *)urls.server;
+    while (*from && *from != ':' && *from != '/' && *from != '?')
+        *to++ = *from++;
+    *to = 0;
+}
+
 static void about_table(void) {
     if (urls_of == table) {
-        about(0, "Server:  ", urls.server);
+        get_host();
+        about(0, "Server:  ", line);
         about(1, "Program:  ", client_path());
     } else {
         about(0, "", tables_of(game)[table].name);
@@ -380,6 +387,11 @@ static void play(void) {
     about_table();
 }
 
+/* In ASCII, which isalnum() doesn't have on a C64 */
+static bool is_alnum(char c) {
+    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
 static void ask_name(void) {
     static char name[NAME_MOST + 2];        /* and the cursor */
     uint8_t length;
@@ -405,7 +417,7 @@ static void ask_name(void) {
         if (c == CHAR_DELETE) {
             if (length)
                 --length;
-        } else if (isalnum(c) && length < NAME_MOST) {
+        } else if (is_alnum(c) && length < NAME_MOST) {
             name[length++] = c;
         }
     }
@@ -413,7 +425,6 @@ static void ask_name(void) {
     show_header();
 }
 
-#ifdef MONO
 static void change_mono(void) {
     mono = !mono;
     set_mono(mono);
@@ -436,7 +447,6 @@ static void change_mono(void) {
     color_rows();
     show_about();
 }
-#endif
 
 static void act(uint8_t input) {
     if (input != I_UP && input != I_DOWN)
@@ -482,11 +492,9 @@ static void act(uint8_t input) {
             ask_name();
             show_about();
             break;
-#ifdef MONO
         case I_MONO:
             change_mono();
             break;
-#endif
 #ifdef next_colors
         case I_COLORS:
             next_colors();

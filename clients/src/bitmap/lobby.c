@@ -41,11 +41,17 @@ static Table pool[POOL];
 static uint8_t pool_used;
 static uint8_t first_table[MAX_GAMES];
 
-static char url[128];
-static union {                  /* one after the other */
+typedef union {                 /* one after the other */
     HostSlot hosts[HOST_SLOTS];
     DeviceSlot devices[DEVICE_SLOTS];
-} slots;
+} Slots;
+#ifdef SPARE_MEMORY
+#define slots           (*(Slots *)SPARE_MEMORY)
+#define url             ((char *)SPARE_MEMORY + sizeof(Slots))
+#else
+static Slots slots;
+static char url[128];
+#endif
 
 static void add_number(const char *before, uint8_t number) {
     strcat(url, before);
@@ -67,6 +73,9 @@ static bool open_url(void *to, uint16_t size) {
     uint8_t tries;
 
     busy(1);
+#ifdef encode_url
+    encode_url(url);
+#endif
     for (tries = TRIES; tries; --tries) {
         if (network_open(url, OPEN_MODE_HTTP_GET_H, OPEN_TRANS_NONE) == FN_ERR_OK
                 && network_read(url, to, size) == (int16_t)size)

@@ -14,12 +14,23 @@ column: .res 1
 last:   .res 1
 step:   .res 1
 
+; The C64's bytes of a line are 8 apart, and a half of it takes less than 256
+.macro CELLS_TO_BYTES
+.ifdef __C64__
+        asl     a
+        asl     a
+        asl     a
+.endif
+.endmacro
+
         .code
 _copy_lines:
         sec
         sbc     #1
+        CELLS_TO_BYTES
         sta     last
         jsr     popa
+        CELLS_TO_BYTES
         sta     column
         jsr     popa
         sta     lines
@@ -61,8 +72,16 @@ _copy_lines:
         ldy     last
 @byte:  lda     (ptr1),y
         sta     (ptr2),y
+.ifdef __C64__
+        tya
+        sec
+        sbc     #8
+        tay
+        bcs     @byte
+.else
         dey
         bpl     @byte
+.endif
         lda     from
         clc
         adc     step

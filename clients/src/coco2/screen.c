@@ -61,6 +61,11 @@ void next_colors(void) {
     show(MODE_6K, SCREEN, PMODE_4 | white);
 }
 
+void set_mono(unsigned char on) {
+    white = on ? 0 : WHITE;
+    next_colors();
+}
+
 void leave_screen(void) {
     show(MODE_TEXT, TEXT_SCREEN, 0);
 }

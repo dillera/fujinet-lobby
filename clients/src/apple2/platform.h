@@ -35,7 +35,6 @@ void __fastcall__ invert(unsigned char top, unsigned char lines, unsigned char c
 
 #define HOURGLASS
 
-#define MONO
 void set_mono(unsigned char on);
 
 /* About as long as a frame. The II and II Plus can't tell when one begins. */

@@ -24,7 +24,6 @@ void draw_in(unsigned char zone, unsigned char side);
 void bar_changed(unsigned char side);
 #define styles_scrolled(side, by) bar_changed(side)
 
-#define SEAT_WIDTH      6
 #define SELECT_KEY      "ENTER"
 #define BACK_KEY        "BREAK"
 #define RULE_HEIGHT     0
@@ -42,8 +41,9 @@ void wait_frame(void);
 
 void next_colors(void);
 #define next_colors     next_colors
+void set_mono(unsigned char on);
 
-/* Tables to keep: there is room */
-#define POOL            128
+/* Tables to keep: there is no room for more */
+#define POOL            96
 
 #endif

@@ -4,6 +4,8 @@
 #include "propfont.h"
 #include "screen.h"
 
+#define ROM_LETTERS     ((void *)0xE000)
+
 #define SOUNDR          65
 #define SAVMSC          88
 #define SDMCTL          559
@@ -31,6 +33,8 @@ extern unsigned char zone_left[], zone_right[], zone_ink[];
 extern unsigned char *spinner_at;
 void irq_on(void);
 void irq_off(void);
+
+unsigned char font[PF_CHARSET_SIZE];
 
 static const unsigned char zone_lines[ZONES] = {
     BAR_HEIGHT, HEADING_HEIGHT,
@@ -121,6 +125,7 @@ void screen_on(void) {
     POKE(SDMCTL, 0);
     waitvsync();
     pf_init((void *)PEEKW(SAVMSC));
+    pf_from_charset(font, ROM_LETTERS);
     spinner_at = pf_line(KEYS_TOP + 3) + LINE_BYTES - 2;
     spinning = 0;
     /* In place of the one that GRAPHICS 8 made. There are 282 bytes from it to the bitmap, and

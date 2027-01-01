@@ -15,8 +15,8 @@ void hires_on(void);
 void hires_off(void);
 void restart_machine(void);
 
-/* A IIgs can leave the color out of its composite signal. The others can't, but there is a font for
-   that. */
+/* A IIgs can leave the color out of its composite signal. The others can't, but the bold font
+   helps. */
 void set_mono(unsigned char on) {
     if (get_ostype() & APPLE_IIGS)
         POKE(MONO_COLOR, on ? PEEK(MONO_COLOR) | IS_MONO : PEEK(MONO_COLOR) & ~IS_MONO);

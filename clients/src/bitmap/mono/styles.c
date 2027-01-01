@@ -79,8 +79,8 @@ void styles_scrolled(unsigned char side, signed char by) {
 void draw_rules(void) {
     unsigned char line;
 
-    memset(pf_line(LIST_TOP - 1), ALL_PIXELS, LINE_BYTES);
-    memset(pf_line(ABOUT_TOP - RULE_HEIGHT), ALL_PIXELS, LINE_BYTES);
+    fill_lines(0, LIST_TOP - 1, LINE_BYTES, 1, ALL_PIXELS);
+    fill_lines(0, ABOUT_TOP - RULE_HEIGHT, LINE_BYTES, 1, ALL_PIXELS);
     for (line = HEADING_TOP; line != LIST_TOP + ROWS * ROW_HEIGHT; ++line)
-        pf_line(line)[SPLIT_BYTE - 1] |= NO_BAR_LEFT;
+        pf_line(line)[(SPLIT_BYTE - 1) * COLUMN_STEP] |= NO_BAR_LEFT;
 }

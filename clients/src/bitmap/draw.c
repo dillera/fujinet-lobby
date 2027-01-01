@@ -2,10 +2,17 @@
 #include "propfont.h"
 #include "screen.h"
 
-#define GAP             5       /* between a name and what is next to it */
-#define COUNT_WIDTH     (mono ? 23 : 18)        /* of "8/8", and a space */
+#define GAP             4       /* between a name and what is next to it */
+#define ASCENT          8       /* of the tallest font, Helvetica: the others begin lower */
 #define KEYS_TEXT       (KEYS_TOP + KEYS_HEIGHT - ROW_HEIGHT)
 #define MOST_SEATS      8       /* to draw */
+#define SEAT_WIDTH      7
+#define LABEL_GAP       2       /* from a key to what it does */
+#ifdef HOURGLASS
+#define KEYS_END        (WIDTH - 8)
+#else
+#define KEYS_END        (WIDTH - 16)
+#endif
 #define ELLIPSIS        "..."
 #define LIST_LINES      (ROWS * ROW_HEIGHT - 1)
 
@@ -19,33 +26,47 @@ void __fastcall__ copy_lines(unsigned char to, unsigned char from, unsigned char
 static const unsigned char columns[2] = { 0, SPLIT_BYTE };
 static const unsigned char widths[2] = { SPLIT_BYTE, LINE_BYTES - SPLIT_BYTE };
 static const int starts[2] = { MARGIN, SPLIT + MARGIN };
-static const int ends[2] = { SPLIT - MARGIN - 2, WIDTH - MARGIN - 2 };
+static const int ends[2] = { SPLIT - 8, WIDTH - 8 };      /* the scroll bars' */
 static const unsigned char bars[2] = { BAR_LEFT, BAR_RIGHT };
 static const unsigned char no_bars[2] = { NO_BAR_LEFT, NO_BAR_RIGHT };
 
-#ifdef MONO
 unsigned char mono;
-#endif
 
+static const unsigned char *current;    /* font */
+static unsigned char drop;              /* lines from the top of Helvetica to that of this one */
+static unsigned char count_width;       /* of "8/8", and a space */
 static unsigned char rows_used[2];     /* the others are empty already */
 static unsigned char bar_first[2], bar_last[2];
 static int key_x;
 static int name_end;            /* of the last text() */
 
 void use_font(void) {
-#ifdef MONO
-    pf_set_font(mono ? font_mono : font);
-#else
-    pf_set_font(font);
-#endif
+    if (mono)
+        current = font_bold;
+    else
+        current = font;
+    pf_set_font(current);
+    drop = ASCENT - current[FONT_ASCENT];
+    count_width = (unsigned char)pf_text_width("8/8") + 4;
 }
+
+static void put(int x, unsigned char y, const char *string) {
+    pf_draw(x, y + drop, string);
+}
+
+#if COLUMN_STEP == 1
+void fill_lines(unsigned char column, unsigned char top, unsigned char bytes, unsigned char lines,
+                unsigned char value) {
+    for (; lines; --lines) {
+        memset(pf_line(top) + column, value, bytes);
+        ++top;
+    }
+}
+#endif
 
 void clear_lines(unsigned char column, unsigned char top, unsigned char bytes,
                  unsigned char lines) {
-    for (; lines; --lines) {
-        memset(pf_line(top) + column, PAPER, bytes);
-        ++top;
-    }
+    fill_lines(column, top, bytes, lines, PAPER);
 }
 
 void text(int x, unsigned char y, const char *string, unsigned room) {
@@ -60,12 +81,12 @@ void text(int x, unsigned char y, const char *string, unsigned room) {
         } while (length && pf_text_width(cut) > room);
         string = cut;
     }
-    pf_draw(x, y, string);
+    put(x, y, string);
     name_end = x + pf_text_width(string);
 }
 
 void text_right(int end, unsigned char y, const char *string) {
-    pf_draw(end - pf_text_width(string), y, string);
+    put(end - pf_text_width(string), y, string);
 }
 
 void key(const char *name, const char *does) {
@@ -77,16 +98,19 @@ void key(const char *name, const char *does) {
         key_x = MARGIN;
         return;
     }
-    width = (unsigned char)(pf_text_width(name) + 1) & 0xFE;    /* even, as in tools/mono.py */
+    width = (unsigned char)(pf_text_width(name) + 1) & 0xFE;    /* even, for mono */
+    if (key_x + width + LABEL_GAP + pf_text_width(does) > KEYS_END)
+        return;
     pf_set_mode(PF_INVERT);
-    /* The keycap begins a line above the letters */
-    pf_set_clip(key_x, KEYS_TOP, key_x + width, KEYS_TOP + KEYS_HEIGHT);
+    /* The keycap is a line higher than Helvetica. That takes two lines of spaces. */
+    pf_set_clip(key_x, KEYS_TOP, key_x + width, KEYS_TEXT + ROW_HEIGHT - 1);
     pf_draw(key_x, KEYS_TEXT - 1, "                    ");
-    pf_draw(key_x, KEYS_TEXT, name);
+    pf_draw(key_x, KEYS_TEXT + 2, "                    ");
+    put(key_x, KEYS_TEXT, name);
     pf_set_clip(0, 0, WIDTH, PF_SCREEN_HEIGHT);
     pf_set_mode(PF_COPY);
-    key_x += width + 3;
-    pf_draw(key_x, KEYS_TEXT, does);
+    key_x += width + LABEL_GAP;
+    put(key_x, KEYS_TEXT, does);
     key_x += pf_text_width(does) + KEY_GAP;
 }
 
@@ -113,17 +137,17 @@ void heading(unsigned char side, const char *name, const char *count) {
 
 void seats(unsigned char number, unsigned char taken, unsigned char all) {
     static char shown[MOST_SEATS + 1];
-    int x = ends[RIGHT] - COUNT_WIDTH - all * SEAT_WIDTH;
+    int x = ends[RIGHT] - count_width - all * SEAT_WIDTH;
 
     /* Only next to a name that leaves room, and after row() */
     if (all > MOST_SEATS || x < name_end + GAP)
         return;
-    memset(shown, mono ? '2' : '0', all);
-    memset(shown, mono ? '3' : '1', taken < all ? taken : all);
+    memset(shown, '0', all);
+    memset(shown, '1', taken < all ? taken : all);
     shown[all] = 0;
     pf_set_font(font_seats);
     pf_draw(x, LIST_TOP + number * ROW_HEIGHT + 2, shown);
-    use_font();
+    pf_set_font(current);
 }
 
 void clear_rows(unsigned char side, unsigned char from) {
@@ -157,7 +181,7 @@ void scroll_bar(unsigned char side, unsigned char top, unsigned char count) {
     bar_first[side] = first;
     bar_last[side] = last;
     for (line = 0; line != LIST_LINES; ++line)
-        pf_line(LIST_TOP + line)[column] =
+        pf_line(LIST_TOP + line)[column * COLUMN_STEP] =
             line >= first && line < last ? bars[side] : no_bars[side];
     bar_changed(side);
 }
@@ -168,7 +192,7 @@ void about(unsigned char line, const char *label, const char *string) {
 
     draw_in(ABOUT_ZONE + line, LEFT);
     clear_lines(0, y, LINE_BYTES, ROW_HEIGHT);
-    pf_draw(MARGIN, y + 1, label);
+    put(MARGIN, y + 1, label);
     text(MARGIN + width, y + 1, string, WIDTH - 2 * MARGIN - width);
 }
 
@@ -184,6 +208,6 @@ void draw_hourglass(unsigned char on) {
 
     draw_in(KEYS_ZONE, LEFT);
     for (line = 0; line != BUSY_LINES; ++line)
-        pf_line(KEYS_TOP + 2 + line)[LINE_BYTES - 1] = on ? hourglass[line] : 0;
+        pf_line(KEYS_TOP + 2 + line)[(LINE_BYTES - 1) * COLUMN_STEP] = on ? hourglass[line] : 0;
 }
 #endif

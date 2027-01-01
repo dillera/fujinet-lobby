@@ -9,7 +9,6 @@
 // Include platform specific defines before the input include
 #include "atari5200/vars.h"
 #include "atari7800/vars.h"
-#include "c64/vars.h"
 #include "coco/vars.h"
 #include "adam/vars.h"
 #include "model2/vars.h"

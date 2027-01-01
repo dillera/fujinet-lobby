@@ -28,13 +28,12 @@
 #define BACK_KEY        "ESC"
 #define RULE_HEIGHT     0
 #define KEYS_HEIGHT     13
-#define KEY_GAP         9
+#define KEY_GAP         6
 
 /* Tables to keep: there is room */
 #define POOL            128
 
 /* Greys in place of colors: see screen.c */
-#define MONO
 #define set_mono(on)
 
 /* The spinner, in irq.s */
