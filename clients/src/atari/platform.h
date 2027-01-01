@@ -30,8 +30,12 @@
 #define KEYS_HEIGHT     13
 #define KEY_GAP         9
 
-/* Tables to keep: with BASIC there is no room for more */
-#define POOL            56
+/* Tables to keep: there is room */
+#define POOL            128
+
+/* Greys in place of colors: see screen.c */
+#define MONO
+#define set_mono(on)
 
 /* The spinner, in irq.s */
 extern unsigned char spinning;

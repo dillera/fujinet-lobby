@@ -67,6 +67,8 @@ static unsigned char key_input(void) {
         case 'Q':       return I_QA;
         case 'c':
         case 'C':       return I_NAME;
+        case 'm':
+        case 'M':       return I_MONO;
     }
     return I_NONE;
 }

@@ -26,6 +26,8 @@
      SEAT_WIDTH             of the squares in font_seats, with the space after them
      TITLE, TOTALS_X        in the header, and where the numbers of games and players go
      next_colors()          for the key that changes the colors, if there is one
+     MONO                   defined if there is a mode for composite monitors, and what it takes
+                            besides another font: set_mono(on)
      POOL                   how many tables lobby.c keeps
      DEVICE_SLOTS           how many disks the FujiNet has, if it isn't 8 */
 #include "platform.h"
@@ -59,7 +61,7 @@ enum {
 };
 
 /* in cc65/font.s and cmoc/font.asm */
-extern const unsigned char font[], font_seats[];
+extern const unsigned char font[], font_mono[], font_seats[];
 
 #define MARGIN          6
 #ifndef TITLE
@@ -83,7 +85,14 @@ void restyle(unsigned char zone, unsigned char left, unsigned char right);
 /* Start the program that is mounted, or CONFIG if it is 0. Doesn't return. */
 void restart(const char *program);
 
-/* In draw.c. Text that is wider than its room ends in an ellipsis. */
+/* In draw.c */
+#ifdef MONO
+extern unsigned char mono;
+#else
+#define mono            0
+#endif
+void use_font(void);
+/* Text that is wider than its room ends in an ellipsis. */
 void clear_lines(unsigned char column, unsigned char top, unsigned char bytes,
                  unsigned char lines);
 void text(int x, unsigned char y, const char *string, unsigned room);

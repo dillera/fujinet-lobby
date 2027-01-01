@@ -93,12 +93,15 @@ static void color_about(uint8_t style) {
 
 static void show_header(void) {
     uint8_t i, length, style = qa_mode ? STYLE_QA_HEADER : STYLE_HEADER;
-    unsigned players = 0;
+    const char *title = qa_mode ? "QA TEST LOBBY" : TITLE;
+    unsigned players = 0, x = pf_text_width(title) + 2 * MARGIN;
 
+    if (x < TOTALS_X)
+        x = TOTALS_X;
     restyle(HEADER_ZONE, style, style);
     draw_in(HEADER_ZONE, LEFT);
     clear_lines(0, 0, LINE_BYTES, BAR_HEIGHT);
-    text(MARGIN, 2, qa_mode ? "QA TEST LOBBY" : TITLE, WIDTH);
+    text(MARGIN, 2, title, WIDTH);
     if (game_count) {
         for (i = 0; i != game_count; ++i)
             players += games[i].players;
@@ -107,9 +110,9 @@ static void show_header(void) {
         length = (uint8_t)strlen(line);
         add(", ");
         add_count(players, " player");
-        if (pf_text_width(line) + pf_text_width(username) > WIDTH - TOTALS_X - 2 * MARGIN)
+        if (pf_text_width(line) + pf_text_width(username) > WIDTH - x - 2 * MARGIN)
             line[length] = 0;
-        text(TOTALS_X, 2, line, WIDTH);
+        text(x, 2, line, WIDTH);
     }
     text_right(WIDTH - MARGIN, 2, username);
 }
@@ -120,8 +123,11 @@ static void show_keys(void) {
         key(" " SELECT_KEY " ", focus == LEFT ? "tables" : "play");
     key(" " BACK_KEY " ", focus == LEFT ? "exit" : "games");
     key(" R ", "refresh");
-    key(" Q ", qa_mode ? "live" : "QA");
-#ifndef NO_NAME_KEY
+    if (!mono)                  /* its letters are wider */
+        key(" Q ", qa_mode ? "live" : "QA");
+#ifdef MONO
+    key(" M ", mono ? "color" : "mono");       /* there is no room for C too */
+#elif !defined(NO_NAME_KEY)
     key(" C ", "name");
 #endif
 }
@@ -407,6 +413,31 @@ static void ask_name(void) {
     show_header();
 }
 
+#ifdef MONO
+static void change_mono(void) {
+    mono = !mono;
+    set_mono(mono);
+    use_font();
+    if (!game_count) {
+        load_games();
+        return;
+    }
+    show_header();
+    heading(LEFT, "GAMES", "PLAYING");
+    show_list(LEFT);
+    heading(RIGHT, games[game].name, "SEATS");
+    show_list(RIGHT);
+    if (!lists[RIGHT].count && table_count[game] != NOT_LOADED)
+        show_message(RIGHT, "No tables are open.");
+    show_keys();
+    restyle(HEADING_ZONE, STYLE_HEADING, STYLE_HEADING);
+    restyle(KEYS_ZONE, STYLE_KEYS, STYLE_KEYS);
+    color_about(STYLE_ABOUT);
+    color_rows();
+    show_about();
+}
+#endif
+
 static void act(uint8_t input) {
     if (input != I_UP && input != I_DOWN)
         catch_up();
@@ -451,6 +482,11 @@ static void act(uint8_t input) {
             ask_name();
             show_about();
             break;
+#ifdef MONO
+        case I_MONO:
+            change_mono();
+            break;
+#endif
 #ifdef next_colors
         case I_COLORS:
             next_colors();
@@ -477,7 +513,7 @@ void main(void) {
     uint8_t input;
 
     screen_on();
-    pf_set_font(font);
+    use_font();
     pf_set_mode(PF_COPY);
     restyle(HEADING_ZONE, STYLE_HEADING, STYLE_HEADING);
     restyle(KEYS_ZONE, STYLE_KEYS, STYLE_KEYS);

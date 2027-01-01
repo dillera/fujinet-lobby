@@ -55,6 +55,7 @@ static unsigned char key_input(void) {
         case 'R':       return I_REFRESH;
         case 'Q':       return I_QA;
         case 'C':       return I_NAME;
+        case 'M':       return I_MONO;
     }
     return I_NONE;
 }

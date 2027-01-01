@@ -3,7 +3,7 @@
 #include "screen.h"
 
 #define GAP             5       /* between a name and what is next to it */
-#define COUNT_WIDTH     18      /* of "8/8", and a space */
+#define COUNT_WIDTH     (mono ? 23 : 18)        /* of "8/8", and a space */
 #define KEYS_TEXT       (KEYS_TOP + KEYS_HEIGHT - ROW_HEIGHT)
 #define MOST_SEATS      8       /* to draw */
 #define ELLIPSIS        "..."
@@ -23,10 +23,22 @@ static const int ends[2] = { SPLIT - MARGIN - 2, WIDTH - MARGIN - 2 };
 static const unsigned char bars[2] = { BAR_LEFT, BAR_RIGHT };
 static const unsigned char no_bars[2] = { NO_BAR_LEFT, NO_BAR_RIGHT };
 
+#ifdef MONO
+unsigned char mono;
+#endif
+
 static unsigned char rows_used[2];     /* the others are empty already */
 static unsigned char bar_first[2], bar_last[2];
 static int key_x;
 static int name_end;            /* of the last text() */
+
+void use_font(void) {
+#ifdef MONO
+    pf_set_font(mono ? font_mono : font);
+#else
+    pf_set_font(font);
+#endif
+}
 
 void clear_lines(unsigned char column, unsigned char top, unsigned char bytes,
                  unsigned char lines) {
@@ -65,7 +77,7 @@ void key(const char *name, const char *does) {
         key_x = MARGIN;
         return;
     }
-    width = (unsigned char)pf_text_width(name);
+    width = (unsigned char)(pf_text_width(name) + 1) & 0xFE;    /* even, as in tools/mono.py */
     pf_set_mode(PF_INVERT);
     /* The keycap begins a line above the letters */
     pf_set_clip(key_x, KEYS_TOP, key_x + width, KEYS_TOP + KEYS_HEIGHT);
@@ -106,12 +118,12 @@ void seats(unsigned char number, unsigned char taken, unsigned char all) {
     /* Only next to a name that leaves room, and after row() */
     if (all > MOST_SEATS || x < name_end + GAP)
         return;
-    memset(shown, '0', all);
-    memset(shown, '1', taken < all ? taken : all);
+    memset(shown, mono ? '2' : '0', all);
+    memset(shown, mono ? '3' : '1', taken < all ? taken : all);
     shown[all] = 0;
     pf_set_font(font_seats);
     pf_draw(x, LIST_TOP + number * ROW_HEIGHT + 2, shown);
-    pf_set_font(font);
+    use_font();
 }
 
 void clear_rows(unsigned char side, unsigned char from) {

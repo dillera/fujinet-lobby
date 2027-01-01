@@ -20,8 +20,8 @@ On line docs are available at: http://lobby.fujinet.online/docs
 
 ## Atari 8-bit
 
-`make atari` builds `r2r/atari/lobby.xex`, and `lobby.atr` to boot from. It needs 48K, and runs with or
-without BASIC. This one has its own code, in `src/bitmap` and `src/atari`: it draws proportional text
+`make atari` builds `r2r/atari/lobby.xex`, and `lobby.atr` to boot from. It needs 48K without a
+cartridge, and turns off the BASIC of an XL or XE. This one has its own code, in `src/bitmap` and `src/atari`: it draws proportional text
 on a GRAPHICS 8 screen with [propfont](https://github.com/nwah/propfont), as FujiNet News does.
 
 The games are on the left, and the tables of the selected one on the right, with their seats. Under
@@ -30,12 +30,10 @@ playing, and red is a table with no free seats.
 
 Arrow keys (with or without CTRL) or a joystick move, and left and right go from one list to the other.
 RETURN, fire or OPTION picks, ESC goes back (from the games, to CONFIG). R refreshes, Q switches to
-the QA lobby, C changes your name.
+the QA lobby, C changes your name, and M switches mono mode on and off.
 
 - The colors are players that cover the whole screen, with the text showing through: `src/atari/irq.s` explains that.
 - A game's tables are asked for when it has been selected for a moment, and then kept until R.
-- With BASIC there are only about a hundred bytes free. The comment at `LDFLAGS_EXTRA_ATARI` in the
-  makefile has the limit.
 - The font is Adobe Helvetica, from X.Org: its license is `src/bitmap/fonts/COPYING`, and propfont's is
   `src/bitmap/LICENSE.propfont`.
 
@@ -47,11 +45,11 @@ code in `src/apple2` and the rest shared in `src/bitmap`.
 
 Arrow keys or a joystick move, and left and right go from one list to the other. A II Plus has no up
 and down arrows: A and Z, or - and =, do the same. RETURN, space or the joystick's button picks, ESC
-goes back (from the games, to CONFIG). R refreshes, Q switches to the QA lobby, C changes your name.
+goes back (from the games, to CONFIG). R refreshes, Q switches to the QA lobby, C changes your name,
+and M switches mono mode on and off.
 
 - Hi-res has no colors to spare, so the selection is inverted, and in the list that the keys don't work
-  on it has a line above and below. On a color screen the text has colored edges, so it is best in
-  monochrome.
+  on it has a line above and below. On a color screen the text has colored edges: see mono mode.
 - The program goes from $4000, above the screen, to ProDOS at $BF00. About 4K are free.
 - `src/bitmap/screen.h` lists what a new machine has to have.
 
@@ -85,6 +83,15 @@ S changes the colors: on a CoCo 3 from those for an RGB monitor to those for a T
   $7D00 at most. There are a few hundred bytes free.
 - cmoc 0.1.97 can compare a variable with the first member of a structure in an array wrong. There is
   a note at the place in `src/bitmap/main.c` where it did.
+
+## Mono mode
+
+On a composite monitor or a TV, a stroke that is one pixel wide has a color, even if it is white: two
+pixels take as long as a cycle of NTSC's color signal. M on the Atari and the Apple II changes to a
+font that `src/bitmap/tools/mono.py` makes, where all strokes are an even number of pixels wide, which
+leaves very little of that. M again changes back. The Atari's colors also become greys, and an Apple
+IIgs is told to leave color out of its signal. The letters are wider, so there is no room for Q in the
+key bar, but it works as always.
 
 ## ZX Spectrum
 

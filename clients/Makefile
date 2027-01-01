@@ -189,20 +189,28 @@ EXTRA_C_DEPS_$(PLATFORM_UC) = $(PROPFONT_LIB)
 LIBS_EXTRA_$(PLATFORM_UC) = $(PROPFONT_LIB)
 endif
 
-ASFLAGS_EXTRA_ATARI = --bin-include-dir src/bitmap/fonts
-EXTRA_S_DEPS_ATARI = src/bitmap/fonts/helvR10.pf
+# The font for composite monitors is made from the other one
+MONO_FONT = $(CACHE_DIR)/mono-font/helvR10mono.pf
+$(MONO_FONT): src/bitmap/fonts/helvR10.pf src/bitmap/tools/mono.py
+	mkdir -p $(@D)
+	python3 src/bitmap/tools/mono.py $< $@
+
+ASFLAGS_EXTRA_ATARI = --bin-include-dir src/bitmap/fonts --bin-include-dir $(dir $(MONO_FONT))
+EXTRA_S_DEPS_ATARI = src/bitmap/fonts/helvR10.pf $(MONO_FONT)
 
 # The OS puts the 8K bitmap at the top of memory, where cc65 would have its stack: go below
-# it and its display list, which start at $$A036. With BASIC that is $$8036, so to run with it too,
-# BSS has to end below $$7E2F. cc65 checks that when the program starts.
+# it and its display list, which start at $$A036. cc65 checks that when the program starts.
 LDFLAGS_EXTRA_ATARI = -Wl -D,__RESERVED_MEMORY__=0x1BF0,-D,__STACKSIZE__=0x200 \
   -m $(OBJ_DIR)/lobby.map
 
 # The Apple II's screen has 7 pixels in a byte, so its font has to be converted
 APPLE2_FONTS = $(CACHE_DIR)/apple2-fonts
 ASFLAGS_EXTRA_APPLE2 = --bin-include-dir $(APPLE2_FONTS)
-EXTRA_S_DEPS_APPLE2 = $(APPLE2_FONTS)/helvR10.pf
+EXTRA_S_DEPS_APPLE2 = $(APPLE2_FONTS)/helvR10.pf $(APPLE2_FONTS)/helvR10mono.pf
 $(APPLE2_FONTS)/helvR10.pf: src/bitmap/fonts/helvR10.pf | $(PROPFONT_DIR)/Makefile
+	mkdir -p $(@D)
+	python3 $(PROPFONT_DIR)/tools/pf7.py $< $@
+$(APPLE2_FONTS)/helvR10mono.pf: $(MONO_FONT) | $(PROPFONT_DIR)/Makefile
 	mkdir -p $(@D)
 	python3 $(PROPFONT_DIR)/tools/pf7.py $< $@
 
@@ -241,6 +249,12 @@ EXTRA_C_DEPS_COCO = $(PROPFONT_COCO_LIB)
 LIBS_EXTRA_COCO = -L$(PROPFONT_COCO)/build -l$(PROPFONT_COCO_NAME)
 endif
 endif
+
+# In front of the program goes a part that turns off BASIC before the rest loads, from FujiNet News
+atari/executable-post::
+	cl65 -t none -o $(OBJ_DIR)/nobasic.xex src/atari/loader/nobasic.s
+	cat $(OBJ_DIR)/nobasic.xex $(EXECUTABLE) > $(OBJ_DIR)/whole.xex
+	mv $(OBJ_DIR)/whole.xex $(EXECUTABLE)
 
 atari/r2r-post::
 	cp $(R2R_DIR)/atari/$(PRODUCT).com $(R2R_DIR)/atari/$(PRODUCT).xex

@@ -59,6 +59,11 @@ static const struct {
     { 0x00, 0x00, 0x0A }        /* KEYS */
 };
 
+/* The same for mono, where text is always white. A row's text can't be dark on one side only, so
+   what is selected is grey. */
+static const unsigned char greys[STYLES] = { 6, 6, 0, 0, 0, 2, 2, 8, 4, 2, 8, 0 };
+#define WHITE           0x0E
+
 static unsigned char *make_dlist(unsigned char *dl) {
     unsigned char zone, line, mode;
     unsigned char *start = dl;
@@ -130,6 +135,12 @@ void screen_on(void) {
 void restyle(unsigned char zone, unsigned char left, unsigned char right) {
     unsigned char ink = styles[left].ink;
 
+    if (mono) {
+        zone_left[zone] = greys[left];
+        zone_right[zone] = greys[right];
+        zone_ink[zone] = WHITE;
+        return;
+    }
     zone_left[zone] = styles[left].left;
     zone_right[zone] = styles[right].right;
     if (styles[right].ink > ink)

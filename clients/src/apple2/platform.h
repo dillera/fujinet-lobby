@@ -9,10 +9,10 @@
 
 #define SPLIT           112
 #define SPLIT_BYTE      16
-/* The last pixel of the left list is the line between the two */
-#define BAR_LEFT        0x5C
-#define BAR_RIGHT       0x1C
-#define NO_BAR_LEFT     0x40
+/* The last two pixels of the left list is the line between the two */
+#define BAR_LEFT        0x6C
+#define BAR_RIGHT       0x0C
+#define NO_BAR_LEFT     0x60
 #define NO_BAR_RIGHT    0
 
 /* Hi-res has no colors to use, so styles are in the pixels: see ../bitmap/mono/styles.c */
@@ -34,6 +34,9 @@ void __fastcall__ invert(unsigned char top, unsigned char lines, unsigned char c
 #define KEY_GAP         5
 
 #define HOURGLASS
+
+#define MONO
+void set_mono(unsigned char on);
 
 /* About as long as a frame. The II and II Plus can't tell when one begins. */
 void wait_frame(void);
